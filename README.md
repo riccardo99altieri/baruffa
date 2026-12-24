@@ -7,11 +7,50 @@ Sparatutto in prima persona per telefono, in HTML: tutti contro tutti o a squadr
 - Modalità: tutti contro tutti, 1v1, 2v2, 3v3, 4v4 e 5v5 (i bot completano le squadre, niente fuoco amico)
 - Due mappe: Borgo di Natale e Porto Vecchio
 - 24 armi con accessori, rarità e livree (ognuna con la sua originale); compri dal mercante, tratti sugli annunci, metti in vendita le tue
-- 115 pezzi per il personaggio, 21 proporzioni del corpo, 8 del volto, 18 fantasie, 7 finiture
+- Omini a blocchi con 119 pezzi, 21 proporzioni del corpo, 6 del volto, 18 fantasie, 7 finiture
 - Comandi touch oppure tastiera e mouse
 - Installabile sul telefono dal pulsante “Installa”
 
 Le monete sono solo di gioco. I progressi restano nel browser del dispositivo.
+
+## Online
+
+Con un account (solo nome utente e password) aggiungi gli amici, li inviti in una stanza e giocate insieme, tutti contro tutti o a squadre; i bot completano i posti liberi.
+
+1. **Online** dal menu → **Crea account**: nome di 3–14 caratteri (lettere, numeri e `_`), password di almeno 6.
+2. Scrivi il nome di un amico e invia la richiesta; quando accetta compare in lista.
+3. **Crea stanza**, poi **Invita**. L'amico riceve l'avviso e preme **Entra**.
+4. Chi ha creato la stanza sceglie le impostazioni e avvia la partita.
+
+Da sapere:
+
+- La password non si può recuperare.
+- Monete, armi e personaggio restano sul dispositivo: l'account serve solo per amici e stanze.
+- La partita gira sul telefono di chi ha creato la stanza: se esce, finisce per tutti.
+- I colpi sono calcolati dai dispositivi dei giocatori, quindi si può barare: è pensato per giocare tra amici.
+
+### Il server
+
+Per giocare online serve un piccolo server: GitHub Pages ospita solo file, quindi **sul sito pubblico l'online non funziona finché il server non è pubblicato**.
+
+**In casa, sulla stessa rete Wi-Fi** (non serve installare altro che Node):
+
+```
+node server/node.js           # porta 8123; per cambiarla: node server/node.js 9000
+```
+
+Apri l'indirizzo che viene stampato, da computer e telefoni. Gli account sono salvati in `server/data/db.json`.
+
+**Su internet con Cloudflare** (serve un account Cloudflare; si applicano i limiti del piano scelto):
+
+```
+npx wrangler login
+npx wrangler deploy -c server/wrangler.toml
+```
+
+Poi scrivi l'indirizzo ottenuto in `src/config.js`, con `wss://` davanti (es. `export const SERVER = 'wss://baruffa.tuo-nome.workers.dev';`), esegui `npm run build` e pubblica `game.js`. Questa versione per Cloudflare (`server/worker.js`) non è ancora stata provata online.
+
+In alternativa `server/node.js` va bene su qualunque hosting Node con HTTPS e disco permanente: in `SERVER` metti `wss://indirizzo/ws`.
 
 ## Sviluppo
 
@@ -20,8 +59,9 @@ npm install
 npm run build                 # src/ -> game.js
 python -m http.server 8123    # poi apri http://localhost:8123
 node tools/test-maps.mjs      # controlla che ogni punto delle mappe sia raggiungibile
+node tools/test-server.mjs    # prova account, amici, stanze e partita sul server
 ```
 
-Personaggi, armi, oggetti e luci delle mappe sono generati con Blender da `tools/blender/` (`characters.py`, `weapons.py`, `textures.py`, `bake.py`). Per rifare le luci di una mappa: `node tools/dump-maps.mjs <cartella>` e poi `blender -b --python tools/blender/bake.py -- <cartella>/borgo.json 140 2048`.
+Personaggi, armi, oggetti e luci delle mappe sono generati con Blender da `tools/blender/` (`characters.py` con `hair.py`, `weapons.py`, `textures.py`, `bake.py`). L'icona si rifà con `python tools/icons.py`. Per rifare le luci di una mappa: `node tools/dump-maps.mjs <cartella>` e poi `blender -b --python tools/blender/bake.py -- <cartella>/borgo.json 140 2048`.
 
 Usa [three.js](https://threejs.org) (MIT) e i caratteri Bowlby One e Barlow Semi Condensed (SIL Open Font License).

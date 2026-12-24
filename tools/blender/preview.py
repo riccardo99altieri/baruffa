@@ -3,7 +3,7 @@ import bpy, json, sys, os, numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); a = sys.argv[sys.argv.index('--') + 1:]
 out, sets = a[0], [s.split(',') for s in a[1].split(';')]; zoom = a[2] if len(a) > 2 else ''
 src = 'weapons' if zoom == 'w' else 'chars'
-H = json.load(open(f'{R}/assets/{src}.json')); Bn = open(f'{R}/assets/{src}.bin', 'rb').read()
+D_ = os.environ.get('SRC', f'{R}/assets/{src}'); H = json.load(open(D_ + '.json')); Bn = open(D_ + '.bin', 'rb').read()
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 PAL = dict(A=(.55, .06, .06), B=(.75, .68, .55), C=(.9, .5, .05), GLOW=(.1, .9, .9), DARK=(.03, .03, .04), METAL=(.4, .42, .46), SKIN=(.72, .42, .28), HAIR=(.16, .07, .03), EYE=(.9, .9, .9), IRIS=(.1, .3, .5), PUPIL=(.01, .01, .01), LIP=(.45, .16, .13), BROW=(.12, .05, .02), WHITE=(.9, .9, .88), GOLD=(.85, .55, .12), SKIN2=(.85, .7, .6), D=(.2, .03, .05), GEM=(.55, .45, 1), ORN=(.9, .6, .1))
 C = np.array([PAL[z] for z in H['zones']])

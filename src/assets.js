@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 export const A = {}; // chars, weapons, borgo, porto
 const cache = {};
+const VER = typeof ASSETS === 'undefined' ? {} : ASSETS, url = f => `assets/${f}?v=${VER[f] || 0}`; // impronta messa dal build: json e bin restano sempre della stessa versione
 async function bin(name) {
-  const [h, b] = await Promise.all([fetch(`assets/${name}.json`).then(r => r.json()), fetch(`assets/${name}.bin`).then(r => r.arrayBuffer())]); h.buf = b; return A[name] = h;
+  const [h, b] = await Promise.all([fetch(url(name + '.json')).then(r => r.json()), fetch(url(name + '.bin')).then(r => r.arrayBuffer())]); h.buf = b; return A[name] = h;
 }
 export const load = name => cache[name] ||= bin(name).catch(e => { delete cache[name]; throw e; });
 const T = { pos: [Int16Array, 3], nor: [Int8Array, 3], sn: [Int8Array, 3], zone: [Uint8Array, 1], ao: [Uint8Array, 1], jo: [Uint8Array, 4], we: [Uint8Array, 4], reg: [Uint8Array, 1] };

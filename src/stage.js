@@ -5,10 +5,10 @@ export const STAGE = { borgo: { p: [0, 0, 8], yaw: 0 }, porto: { p: [-20, 3.5, -
 /** inquadratura per categoria: [bersaglio, altezza inquadrata, rotazione] */
 export function frame(slot, r) {
   const w = n => r.wp[r.id[n]], h = w('head'), hs = r.S?.[r.id.head]?.[0] || 1; switch (slot) {
-    case 'head': case 'ears': case 'eyes': case 'brows': case 'mouth': case 'beard': case 'face': case 'volto': return [V(0, h.y + .10 * hs, h.z), .50 * hs, slot === 'ears' ? .6 : .3];
-    case 'hair': return [V(0, h.y + .11 * hs, h.z), .66 * hs, .55]; case 'hat': return [V(0, h.y + .19 * hs, h.z), .80 * hs, .4];
-    case 'torso': return [V(0, w('chest').y, 0), .92, .35]; case 'shoulders': return [V(0, w('chest').y + .16, 0), .80, .4]; case 'legs': return [V(0, w('hips').y * .56, 0), 1.18, .35]; case 'shoes': return [V(0, .12, .04), .56, .6]; case 'gloves': return [w('handL').clone().add(V(0, -.05, 0)), .42, .7];
-    case 'back': return [V(0, w('chest').y, -.1), 1.5, 2.6]; case 'tail': return [V(0, w('hips').y - .1, -.2), 1.25, 2.4]; default: return [V(0, h.y * .54, 0), h.y * 1.5, .25];
+    case 'head': case 'ears': case 'eyes': case 'brows': case 'mouth': case 'beard': case 'face': case 'volto': return [V(0, h.y + .135 * hs, h.z), .56 * hs, slot === 'ears' ? .6 : .3];
+    case 'hair': return [V(0, h.y + .165 * hs, h.z), .80 * hs, .55]; case 'hat': return [V(0, h.y + .21 * hs, h.z), .86 * hs, .4];
+    case 'torso': return [V(0, w('chest').y, 0), 1.0, .35]; case 'shoulders': return [V(0, w('chest').y + .10, 0), .95, .4]; case 'legs': return [V(0, w('hips').y * .56, 0), 1.18, .35]; case 'shoes': return [V(0, .12, .04), .56, .6]; case 'gloves': return [w('handL').clone().add(V(0, -.05, 0)), .42, .7];
+    case 'back': return [V(0, w('chest').y, -.1), 1.5, 2.6]; case 'tail': return [V(0, w('hips').y - .1, -.2), 1.25, 2.4]; default: return [V(0, h.y * .585, 0), h.y * 1.62, .25];
   }
 }
 export class Stage {

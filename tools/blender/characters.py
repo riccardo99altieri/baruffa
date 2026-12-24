@@ -7,74 +7,41 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 
 Z = {k: i for i, k in enumerate('A B C GLOW DARK METAL SKIN HAIR EYE IRIS PUPIL LIP BROW WHITE GOLD SKIN2'.split())}
-BONES = [('hips', -1, (0, .95, 0)), ('spine', 0, (0, 1.07, 0)), ('chest', 1, (0, 1.22, -.005)), ('neck', 2, (0, 1.475, -.015)), ('head', 3, (0, 1.555, 0)),
- ('clavL', 2, (.05, 1.42, 0)), ('uarmL', 5, (.185, 1.415, -.01)), ('farmL', 6, (.3795, 1.2205, -.01)), ('handL', 7, (.5598, 1.0402, -.01)),
- ('clavR', 2, (-.05, 1.42, 0)), ('uarmR', 9, (-.185, 1.415, -.01)), ('farmR', 10, (-.3795, 1.2205, -.01)), ('handR', 11, (-.5598, 1.0402, -.01)),
- ('ulegL', 0, (.095, .93, 0)), ('llegL', 13, (.115, .50, .005)), ('footL', 14, (.125, .085, -.02)),
- ('ulegR', 0, (-.095, .93, 0)), ('llegR', 16, (-.115, .50, .005)), ('footR', 17, (-.125, .085, -.02)),
+UA, FA = .24, .21; _d = .70710678; SX, SY = .312, 1.405
+def _arm(L): return (round(SX + L * _d, 4), round(SY - L * _d, 4), 0)
+def _r(c): return (-c[0], c[1], c[2])
+BONES = [('hips', -1, (0, .95, 0)), ('spine', 0, (0, 1.07, 0)), ('chest', 1, (0, 1.22, -.005)), ('neck', 2, (0, 1.475, -.004)), ('head', 3, (0, 1.555, 0)),
+ ('clavL', 2, (.05, 1.42, 0)), ('uarmL', 5, _arm(0)), ('farmL', 6, _arm(UA)), ('handL', 7, _arm(UA + FA)),
+ ('clavR', 2, (-.05, 1.42, 0)), ('uarmR', 9, _r(_arm(0))), ('farmR', 10, _r(_arm(UA))), ('handR', 11, _r(_arm(UA + FA))),
+ ('ulegL', 0, (.1035, .93, 0)), ('llegL', 13, (.1035, .50, 0)), ('footL', 14, (.1035, .085, 0)),
+ ('ulegR', 0, (-.1035, .93, 0)), ('llegR', 16, (-.1035, .50, 0)), ('footR', 17, (-.1035, .085, 0)),
  ('tail0', 0, (0, .97, -.10)), ('tail1', 19, (0, .84, -.26)), ('tail2', 20, (0, .80, -.46)),
  ('cape0', 2, (0, 1.42, -.12)), ('cape1', 22, (0, 1.08, -.17)), ('cape2', 23, (0, .72, -.21)),
  ('wingL', 2, (.06, 1.34, -.13)), ('wingR', 2, (-.06, 1.34, -.13)), ('hairb', 4, (0, 1.72, -.12))]
 B = {b[0]: i for i, b in enumerate(BONES)}
-SH, EL, WR = V(.185, 1.415, -.01), V(.3795, 1.2205, -.01), V(.5598, 1.0402, -.01)
-D = norm((1, -1, 0)); N = norm((-1, -1, 0)); T = V(0, 0, 1)
-arm_s = lambda q: (q - SH) @ D     # 0 spalla, .275 gomito, .53 polso
+SH = V(SX, SY, 0); D = norm((1, -1, 0)); N = norm((-1, -1, 0)); T = V(0, 0, 1); EL = SH + D * UA; WL = UA + FA; WR = SH + D * WL
+arm_s = lambda q: (q - SH) @ D     # 0 spalla, UA gomito, WL polso
+RF = np.stack([D, N, T], 1); A3 = lambda a, n=0, z=0: SH + D * a + N * n + T * z      # riferimento del braccio: a verso la mano, n verso il corpo
+abox = lambda p, a, n, z, h, r=.01: box(mx(p), A3(a, n, z), h, r, RF)
 above = lambda p, y: y - p[..., 1]
 below = lambda p, y: p[..., 1] - y
 
-# ---------- corpo base ----------
-def trunk(p):
-    q = mx(p)
-    d = smin(ell(q, (0, .965, 0), (.145, .105, .102)), ell(q, (0, 1.10, 0), (.122, .15, .09)), .06)
-    d = smin(d, ell(q, (0, 1.285, -.005), (.158, .17, .108)), .06)
-    d = smin(d, cap(q, (0, 1.40, -.015), (.15, 1.405, -.012), .06, .056), .05)
-    d = smin(d, ell(q, (.07, 1.325, .068), (.08, .055, .04)), .03)
-    d = smin(d, cap(q, (0, 1.49, -.03), (.15, 1.432, -.02), .042, .036), .05)
-    return smin(d, ell(q, (.07, .93, -.05), (.083, .085, .068)), .04)
-def neck(p): return cap(p, (0, 1.40, -.02), (0, 1.58, -.004), .056, .050)
-def arms(p, fat=0):
-    q = mx(p)
-    m = EL + (WR - EL) * .3 + V(0, 0, -.004)
-    d = smin(sph(q, SH + V(.000, -.018, 0), .058), cap(q, SH + V(0, -.008, 0), EL, .052, .042), .03)
-    d = smin(d, ell(q, SH + D * .15 + V(0, 0, .014), (.05, .05, .043)), .03)
-    d = smin(d, smin(cap(q, EL, m, .042, .045), cap(q, m, WR, .045, .031), .02), .02)
-    return d - fat
-def hand(p, g=0):
-    q = mx(p); w = WR; F = lambda a, b, c: w + D * a + N * b + T * c
-    R = np.stack([D, N, T], 1)
-    d = box(q, F(.055, .004, 0), (.048, .019, .044), .017, R)
-    d = smin(d, cap(q, F(-.02, 0, 0), F(.02, 0, 0), .031, .029), .03)
-    for i in range(4):
-        z = -.036 + .0235 * i; b = F(.095, .004, z); c = F(.132, .024, z); e = F(.127, .058, z); f = F(.104, .066, z)
-        d = smin(d, path(q, [b, c, e, f], [.0135, .013, .012, .011]), .008)
-    d = smin(d, path(q, [F(.025, .006, .036), F(.055, .028, .056), F(.09, .046, .044)], [.017, .0145, .012]), .012)
-    return d - g
-def legs(p, fat=0):
-    q = mx(p)
-    d = smin(cap(q, (.092, .90, -.004), (.113, .53, .004), .086, .054), cap(q, (.115, .51, .004), (.118, .35, -.016), .051, .054), .04)
-    d = smin(d, cap(q, (.118, .35, -.016), (.125, .09, -.02), .054, .036), .03)
-    return d - fat
-def foot(p, g=0):
-    q = mx(p)
-    d = smin(cap(q, (.124, .045, -.045), (.136, .034, .10), .042, .036), ell(q, (.138, .03, .135), (.045, .032, .05)), .03)
-    d = smin(d, cap(q, (.125, .14, -.02), (.126, .06, -.015), .036, .04), .03)
-    return smax(d - g, -q[..., 1] + .002, .008)
+# ---------- corpo base: blocchi smussati ----------
+AW = .075; LX, LW, LD = .1035, .1015, .108
+def trunk(p): return box(p, (0, 1.1875, 0), (.210, .2875, .112), .022)
+def neck(p): return cyl(p, (0, 1.44, -.004), (0, 1.60, -.004), .058, .006)
+def arms(p, fat=0): return smin(abox(p, (UA - .066) / 2, 0, 0, ((UA + .066) / 2, AW, AW), .016), abox(p, UA + FA / 2, 0, 0, (FA / 2, AW, AW), .016), .016) - fat
+def hand(p, g=0): return abox(p, WL + .048, 0, 0, (.048, AW - .003, AW - .003), .018) - g
+def legs(p, fat=0): q = mx(p); return smin(box(q, (LX, .7025, 0), (LW, .2025, LD), .018), box(q, (LX, .3075, 0), (LW, .1925, LD), .018), .016) - fat
+def foot(p, g=0): return smax(box(mx(p), (LX, .058, .012), (LW, .058, .121), .018) - g, -p[..., 1] + .002, .004)
 
 # ---------- testa ----------
 HS = 1.14; HC = V(0, 1.55, 0)
 def H(*c): return tuple((V(*c) - HC) * HS + HC)      # punto in spazio testa -> mondo
 def inhead(f): return lambda p: f((p - HC) / HS + HC) * HS
-def _head(p):
-    q = mx(p)
-    d = smin(ell(q, (0, 1.688, -.014), (.086, .10, .102)), ell(q, (0, 1.612, .018), (.064, .066, .070)), .05)
-    d = smin(d, ell(q, (.046, 1.633, .046), (.03, .026, .03)), .035)
-    d = smin(d, ell(q, (0, 1.566, .062), (.03, .02, .024)), .03)
-    d = smin(d, cap(q, (.012, 1.697, .080), (.055, 1.697, .062), .015, .014), .025)
-    d = smax(d, -ell(q, (.037, 1.664, .108), (.026, .021, .030)), .018)
-    d = smin(d, cap(q, (0, 1.684, .088), (0, 1.640, .114), .0095, .0135), .014)
-    d = smin(d, sph(q, (.0125, 1.634, .102), .0095), .01)
-    d = smin(d, ell(q, (0, 1.602, .080), (.026, .014, .012)), .016)
-    return d
+HR, HZ, HT, HB, HK = .102, -.004, 1.790, 1.566, .030      # cilindro della testa: raggio, centro z, cima, fondo, smusso
+def drum(p, o=0): return cyl(p, (0, HB - o, HZ), (0, HT + o, HZ), HR + o, HK + o * .6)
+_head = drum
 headh = inhead(_head)
 def human(p): return smin(headh(p), neck(p), .03)
 def onface(x, y, f=_head, off=0):
@@ -85,31 +52,63 @@ def onface(x, y, f=_head, off=0):
 def facepath(p, pts, r, off=0, f=_head):
     q = [onface(x, y, f, off) for x, y in pts]; rs = r if isinstance(r, (list, tuple)) else [r] * len(q)
     return path(p, q, rs, .004)
-EYE = (.0365, 1.6645, .066); ER = .0265
+def onhead(x, y, o): a = x / HR; return V((HR + o) * np.sin(a), y, HZ + (HR + o) * np.cos(a)), V(np.sin(a), 0, np.cos(a))
+def flat(shapes, o=.0009, rings=3):
+    """disegni piatti sulla faccia: ogni forma e' un contorno convesso [(x, y)] steso sul cilindro"""
+    vs, ns, ts = [], [], []
+    for P2 in shapes:
+        P2 = np.array(P2, float); rings = 1 if len(P2) < 5 else 3; c = P2.mean(0); b = len(vs); n = len(P2)
+        def put(q): v, m = onhead(q[0], q[1], o); vs.append(V(*H(*v))); ns.append(m)
+        put(c)
+        for k in range(1, rings + 1):
+            for q in P2: put(c + (q - c) * k / rings)
+        for i in range(n): ts.append((b, b + 1 + i, b + 1 + (i + 1) % n))
+        for k in range(rings - 1):
+            for i in range(n): a0 = b + 1 + k * n + i; a1 = b + 1 + k * n + (i + 1) % n; ts += [(a0, a0 + n, a1 + n), (a0, a1 + n, a1)]
+    vs, ns, ts = np.array(vs), np.array(ns), np.array(ts); f = np.cross(vs[ts[:, 1]] - vs[ts[:, 0]], vs[ts[:, 2]] - vs[ts[:, 0]]); k = (f * ns[ts[:, 0]]).sum(1) < 0; ts[k] = ts[k][:, ::-1]
+    return vs, ns, ts
+def oval(x, y, a, b, n=22, r=0, sq=2.0):
+    t = np.arange(n) / n * 2 * np.pi; c, s_ = np.cos(t), np.sin(t); X = a * np.sign(c) * np.abs(c) ** (2 / sq); Y = b * np.sign(s_) * np.abs(s_) ** (2 / sq); r = np.radians(r); return [(x + u * np.cos(r) - v * np.sin(r), y + u * np.sin(r) + v * np.cos(r)) for u, v in zip(X, Y)]
+def both(*sh): return [q for h in sh for q in (h, [(-x, y) for x, y in h])]
+def stroke(pts, w):
+    """linea spessa con punte tonde, come tanti segmenti convessi"""
+    pts = np.array(pts, float); t = np.linspace(0, len(pts) - 1, 15); i = np.minimum(t.astype(int), len(pts) - 2)
+    P0 = np.vstack([2 * pts[0] - pts[1], pts, 2 * pts[-1] - pts[-2]]); u = (t - i)[:, None]; a, b, c, d = P0[i], P0[i + 1], P0[i + 2], P0[i + 3]
+    Q = .5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u ** 2 + (3 * b - a - 3 * c + d) * u ** 3); W = np.interp(t, np.arange(len(pts)), w if isinstance(w, (list, tuple)) else [w] * len(pts)); g = np.gradient(Q, axis=0); g /= np.linalg.norm(g, axis=1, keepdims=True); m = np.stack([-g[:, 1], g[:, 0]], 1) * W[:, None]
+    return [[Q[k] + m[k], Q[k] - m[k], Q[k + 1] - m[k + 1], Q[k + 1] + m[k + 1]] for k in range(len(Q) - 1)] + [oval(*Q[0], W[0], W[0], 10), oval(*Q[-1], W[-1], W[-1], 10)]
+def lathe(seg=32):
+    pr = [(0, HB), (HR - HK, HB)] + [(HR - HK + HK * np.sin(a), HB + HK - HK * np.cos(a)) for a in np.linspace(0, np.pi / 2, 5)[1:]] + [(HR - HK + HK * np.cos(a), HT - HK + HK * np.sin(a)) for a in np.linspace(0, np.pi / 2, 5)] + [(0, HT)]
+    nr = [(0, -1), (0, -1)] + [(np.sin(a), -np.cos(a)) for a in np.linspace(0, np.pi / 2, 5)[1:]] + [(np.cos(a), np.sin(a)) for a in np.linspace(0, np.pi / 2, 5)] + [(0, 1)]
+    vs, ns, ts = [], [], []; m = len(pr)
+    for i in range(seg):
+        a = i / seg * 2 * np.pi
+        for (r, y), (nx, ny) in zip(pr, nr): vs.append(V(*H(r * np.sin(a), y, HZ + r * np.cos(a)))); ns.append(V(nx * np.sin(a), ny, nx * np.cos(a)))
+        for k in range(m - 1):
+            a0 = i * m + k; b0 = ((i + 1) % seg) * m + k
+            if k < m - 2: ts.append((a0, b0 + 1, a0 + 1)) 
+            else: ts.append((a0, b0, a0 + 1))
+            if 0 < k < m - 2: ts.append((a0, b0, b0 + 1))
+    return np.array(vs), np.array(ns), np.array(ts)
 
 # ---------- pesi ----------
-def w_auto(p, coat=False):
+def w_auto(p, coat=False, side=None):
+    """blocchi rigidi: le giunture sono nette, il busto si piega piano. side: 'arm' / 'trunk' quando il pezzo e' gia' stato separato"""
     W = np.zeros((len(p), len(BONES))); q = mx(p); X = p[:, 0]; y = q[:, 1]
-    dT = U(ell(q, (0, 1.25, 0), (.15, .24, .11)), cap(q, (0, 1.41, -.015), (.12, 1.41, -.012), .06), ell(q, (0, 1.0, 0), (.16, .2, .13)))
-    dA = path(q, [SH + D * .02, EL, WR, WR + D * .1], [.06, .045, .035, .035])
-    a = ss(-.012, .055, dT - dA) * (q[:, 0] > .09)
-    if coat: a = a * (y > .9 + (1 - np.clip(q[:, 0] / .3, 0, 1)) * .3)
-    yy = y + .45 * np.maximum(p[:, 2], 0) * (y > 1.5)
-    s1, s2, s3, s4 = ss(1.0, 1.10, y), ss(1.13, 1.26, y), ss(1.45, 1.51, y), ss(1.53, 1.585, yy)
+    a = (q[:, 0] > ARMX).astype(float) if side is None else np.full(len(p), float(side == 'arm'))
+    if coat: a = a * (y > .98)
+    s1, s2, s3, s4 = ss(.97, 1.12, y), ss(1.12, 1.30, y), (y > 1.505).astype(float), (y > 1.56).astype(float)
     tr = [1 - s1, s1 * (1 - s2), s2 * (1 - s3), s3 * (1 - s4), s4]
     for i, t in enumerate(tr): W[:, i] = t * (1 - a)
-    c = ss(.05, .16, q[:, 0]) * ss(1.28, 1.39, y) * .65 * W[:, 2]; W[:, 2] -= c
-    l = (ss(.96, .84, y) if not coat else ss(.98, .60, y) * .75) * (1 - a)
+    l = ((y < .908).astype(float) if not coat else ss(.97, .84, y) * .98) * (1 - a)
     hp = W[:, 0].copy(); W[:, 0] = hp * (1 - l); lw = hp * l
-    kn = ss(.555, .455, y) * (1 if not coat else .35); an = ss(.135, .065, y)
-    Ls = ss(-.03, .03, X) if not coat else ss(-.12, .12, X)
-    e = ss(-.04, .04, (q - EL) @ D); w = ss(-.022, .02, (q - WR) @ D)
-    for side, sh in (('L', Ls), ('R', 1 - Ls)):
-        on = (X > 0) if side == 'L' else (X <= 0)
-        W[:, B['clav' + side]] = c * on
-        W[:, B['uarm' + side]] = a * (1 - e) * on; W[:, B['farm' + side]] = a * e * (1 - w) * on; W[:, B['hand' + side]] = a * e * w * on
-        W[:, B['uleg' + side]] = lw * sh * (1 - kn); W[:, B['lleg' + side]] = lw * sh * kn * (1 - an); W[:, B['foot' + side]] = lw * sh * kn * an
+    kn = (y < .50).astype(float) if not coat else 0 * y; an = (y < .1155).astype(float)
+    Ls = (X > 0).astype(float) if not coat else ss(-.06, .06, X); sa = arm_s(q); e = (sa > UA).astype(float); w = (sa > WL).astype(float)
+    for sd, sh in (('L', Ls), ('R', 1 - Ls)):
+        on = (X > 0) if sd == 'L' else (X <= 0)
+        W[:, B['uarm' + sd]] = a * (1 - e) * on; W[:, B['farm' + sd]] = a * e * (1 - w) * on; W[:, B['hand' + sd]] = a * e * w * on
+        W[:, B['uleg' + sd]] = lw * sh * (1 - kn); W[:, B['lleg' + sd]] = lw * sh * kn * (1 - an); W[:, B['foot' + sd]] = lw * sh * kn * an
     return W
+ARMX = .2112
 def rigid(*names):
     def f(p):
         W = np.zeros((len(p), len(BONES)))
@@ -132,151 +131,102 @@ head_w = rigid('head')
 PIECES = {}; FILTER = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 class Piece:
     def __init__(s, name, **meta): s.name = name; s.meta = meta; s.parts = []; PIECES[name] = s
-    def add(s, zone, f, lo, hi, h, tris, w=w_auto): s.parts.append(('sdf', zone, f, lo, hi, h, tris, w)); return s
+    def add(s, zone, f, lo, hi, h, tris, w=w_auto, mode=None):
+        """i pezzi del busto e delle gambe si dividono per arto, cosi' ogni blocco si muove da solo"""
+        if (lo, hi) in (UP, HD) and w is w_auto or mode: mode = mode or 'both'
+        elif (lo, hi) in (LEG, FT): mode = 'legs'
+        elif w is w_auto and s.name.startswith('torso_'): mode = 'trunk'      # decori del busto: mai attaccati al braccio
+        s.parts.append(('sdf', zone, f, lo, hi, h, tris, w, mode)); return s
     def head(s, zone, f, tris, w=head_w, h=.0055, lo=(-.24, 1.40, -.30), hi=(.24, 2.14, .24)): return s.add(zone, inhead(f), lo, hi, h, tris, w)
     def raw(s, zone, v, n, t, w): s.parts.append(('raw', zone, v, n, t, w)); return s
 P = Piece
-UP = ((-.72, .84, -.24), (.72, 1.56, .24)); LEG = ((-.26, 0, -.18), (.26, 1.1, .24)); FT = ((-.24, -.01, -.14), (.24, .36, .30)); HD = ((-.72, .84, -.12), (.72, 1.16, .12))
-ARM = ((-.62, .95, -.16), (.62, 1.54, .16))
-def disc(c, r, ang, off, n=18, rings=3, slit=1.0, up=0, side=0):
-    """calotta sferica (iride/pupilla) su entrambi gli occhi"""
-    vs, ns, ts = [], [], []
-    for sx in (1, -1):
-        b = len(vs); dirv = lambda a, t: V(np.sin(a) * np.cos(t) * slit, np.sin(a) * np.sin(t), np.cos(a))
-        Ry = rot('y', 5 * sx + side * sx); Rx = rot('x', -up); C = V(c[0] * sx, c[1], c[2])
-        def put(u): u = Rx @ (Ry @ norm(u)); vs.append(V(*H(*(C + u * (r + off))))); ns.append(u)
-        put(V(0, 0, 1))
-        for k in range(1, rings + 1):
-            for i in range(n): put(dirv(ang * k / rings, 2 * np.pi * i / n))
-        for i in range(n): ts.append((b, b + 1 + i, b + 1 + (i + 1) % n))
-        for k in range(rings - 1):
-            for i in range(n):
-                a0 = b + 1 + k * n + i; a1 = b + 1 + k * n + (i + 1) % n; ts += [(a0, a0 + n, a1 + n), (a0, a1 + n, a1)]
-    return np.array(vs), np.array(ns), np.array(ts)
+UP = ((-.80, .84, -.24), (.80, 1.62, .24)); LEG = ((-.28, 0, -.18), (.28, 1.1, .24)); FT = ((-.26, -.01, -.18), (.26, .36, .32)); HD = ((-.80, .88, -.14), (.80, 1.30, .14))
+P('body').add('SKIN', trunk, *UP, .009, 360, mode='trunk').add('SKIN', neck, (-.1, 1.42, -.1), (.1, 1.62, .1), .007, 160).add('SKIN', arms, *UP, .009, 640, mode='arm').add('SKIN', hand, *HD, .008, 480, lambda p: rigid('handL', 'handR')(p), mode='arm')\
+ .add('SKIN', legs, *LEG, .010, 720).add('SKIN', foot, *FT, .009, 420, lambda p: rigid('footL', 'footR')(p))
 
-body = lambda p: smin(smin(trunk(p), arms(p), .035), legs(p), .03)
-P('body').add('SKIN', lambda p: smin(smin(smin(body(p), neck(p), .03), hand(p), .015), foot(p), .02), (-.72, -.01, -.2), (.72, 1.56, .22), .008, 5200)
-
-# teste
-P('head_umano').head('SKIN', _head, 1900)
-def robot(p):
-    q = mx(p); d = smin(box(q, (0, 1.67, -.005), (.082, .092, .092), .038), box(q, (0, 1.60, .02), (.058, .05, .068), .022), .02)
-    d = smax(d, -box(q, (0, 1.667, .105), (.068, .026, .035), .014), .006)
-    return smax(d, -U(*[box(q, (0, 1.592 + i * .013, .10), (.026, .0032, .03), .002) for i in range(3)]), .002)
-P('head_robot', noeyes=1, covers=[0]).head('SKIN', robot, 1500).head('GLOW', lambda p: U(box(mx(p), (.034, 1.667, .072), (.021, .0085, .008), .006)), 160)\
- .head('DARK', lambda p: box(p, (0, 1.665, .035), (.07, .03, .035), .01), 120).head('METAL', lambda p: U(cyl(mx(p), (.07, 1.66, -.01), (.10, 1.66, -.01), .026), cyl(mx(p), (.093, 1.66, -.02), (.093, 1.80, -.035), .0035)), 420)\
- .head('GLOW', lambda p: sph(mx(p), (.093, 1.805, -.0357), .008), 80).add('DARK', lambda p: U(neck(p) + .008, *[tor(p, (0, 1.47 + i * .022, -.012), .046, .009) for i in range(4)]), (-.1, 1.42, -.12), (.1, 1.62, .1), .006, 500)
-def skull(p):
-    q = mx(p); d = smin(ell(q, (0, 1.69, -.012), (.088, .098, .104)), ell(q, (0, 1.618, .032), (.052, .05, .056)), .03)
-    d = smin(d, cap(q, (.06, 1.642, .055), (.075, 1.648, .0), .014), .015); d = smin(d, ell(q, (0, 1.575, .045), (.044, .02, .042)), .015)
-    d = smax(d, -ell(q, (.036, 1.662, .096), (.026, .025, .042)), .008); d = smax(d, -ell(q, (.007, 1.628, .098), (.007, .014, .03)), .004)
-    d = smax(d, -ell(q, (.066, 1.61, .045), (.016, .02, .03)), .01); d = smax(d, -box(q, (0, 1.594, .09), (.04, .0022, .05), .001), .003)
-    return smax(d, -U(*[box(q, (x, 1.595, .10), (.0013, .012, .02), .001) for x in (0, .011, .022, .032)]), .003)
-P('head_teschio', noeyes=1, covers=[0]).head('SKIN', skull, 2200, h=.0045).head('DARK', lambda p: U(ell(mx(p), (.036, 1.662, .055), (.024, .022, .02)), ell(p, (0, 1.625, .06), (.014, .016, .02))), 200)\
- .head('GLOW', lambda p: sph(mx(p), (.036, 1.660, .074), .0085), 120).add('SKIN', lambda p: U(*[box(p, (0, 1.45 + i * .026, -.015), (.024, .009, .022), .008) for i in range(6)]), (-.1, 1.40, -.12), (.1, 1.64, .1), .006, 420)
-def fox(p):
-    q = mx(p); d = smin(ell(q, (0, 1.675, -.01), (.09, .092, .095)), ell(q, (.05, 1.63, .02), (.055, .048, .05)), .04)
-    d = smin(d, cap(q, (0, 1.635, .06), (0, 1.618, .145), .040, .017), .035); d = smax(d, -ell(q, (.040, 1.672, .104), (.024, .02, .028)), .015)
-    return d
-foxear = lambda p: smax(cap(mx(p), (.052, 1.74, -.01), (.085, 1.85, -.02), .036, .006), -ell(mx(p), (.068, 1.785, .018), (.018, .05, .018)), .008)
-P('head_volpe', noears=1).head('SKIN', lambda p: smin(fox(p), foxear(p), .012), 2100).head('SKIN2', lambda p: I(fox(p) - .003, smax(below(p, 1.622), ell(mx(p), (0, 1.60, .08), (.09, .035, .09)), .01)), 460)\
- .head('DARK', lambda p: ell(p, (0, 1.628, .160), (.012, .009, .010)), 90).head('SKIN2', lambda p: ell(mx(p), (.068, 1.782, .001), (.014, .042, .010)), 120)
-def liz(p):
-    q = mx(p); d = smin(ell(q, (0, 1.68, -.02), (.083, .085, .10)), ell(q, (0, 1.625, .06), (.058, .036, .075)), .05)
-    d = smin(d, cap(q, (.02, 1.708, .07), (.062, 1.715, .02), .016), .02); d = smax(d, -ell(q, (.0435, 1.672, .092), (.022, .02, .032)), .012)
-    d = smax(d, -box(q, (0, 1.612, .12), (.07, .0025, .07), .001), .005)
-    for i in range(6): d = smin(d, cap(q, (0, 1.765 - i * .012 * i * .5, .03 - i * .032), (0, 1.80 - i * .012 * i * .5, .012 - i * .036), .014, .003), .008)
-    return smax(d, -sph(q, (.018, 1.642, .135), .005), .003)
-P('head_rettile', noears=1).head('SKIN', liz, 2300, h=.005).head('SKIN2', lambda p: I(liz(p) - .003, below(p, 1.609), -p[..., 2] + .0), 300)
-P('head_pupazzo', noears=1, noeyes=1, covers=[0]).head('WHITE', lambda p: ell(p, (0, 1.675, 0), (.105, .108, .105)), 900).add('WHITE', neck, (-.1, 1.44, -.12), (.1, 1.62, .1), .008, 160)\
- .head('C', lambda p: cap(p, (0, 1.665, .09), (.012, 1.655, .20), .019, .004), 160)\
- .head('DARK', lambda p: U(sph(mx(p), (.038, 1.70, .093), .013), *[sph(mx(p), (x, y, z), .0075) for x, y, z in ((0, 1.612, .088), (.022, 1.617, .087), (.042, 1.63, .082))]), 520)
+# teste: tutte partono dallo stesso cilindro
+def drumhead(name, **m): return P('head_' + name, **m).raw('SKIN', *lathe(), head_w)
+drumhead('umano')
+P('head_robot', noeyes=1, covers=[0]).head('SKIN', lambda p: smax(box(p, (0, 1.678, HZ), (.100, .110, .098), .018), -box(p, (0, 1.672, .115), (.080, .034, .035), .010), .003), 900, h=.0045).head('DARK', lambda p: box(p, (0, 1.672, .066), (.081, .035, .015), .004), 100)\
+ .head('GLOW', lambda p: U(box(mx(p), (.038, 1.676, .080), (.020, .016, .006), .004), *[box(p, (x, 1.604, .094), (.007, .010, .004), .002) for x in (-.044, -.022, 0, .022, .044)]), 460, h=.0035)\
+ .head('METAL', lambda p: U(cyl(mx(p), (.09, 1.675, HZ), (.124, 1.675, HZ), .030, .006), cyl(p, (0, 1.78, HZ), (0, 1.85, HZ), .006)), 460).head('GLOW', lambda p: sph(p, (0, 1.858, HZ), .017), 160).add('DARK', lambda p: neck(p) - .004, (-.1, 1.42, -.12), (.1, 1.62, .1), .008, 200)
+drumhead('teschio', noeyes=1, covers=[0]).raw('DARK', *flat(both(oval(.041, 1.676, .026, .029, r=-8, sq=2.4)) + [[(0, 1.650), (-.0095, 1.630), (.0095, 1.630)]]), head_w).raw('DARK', *flat(stroke([(-.050, 1.603), (0, 1.600), (.050, 1.603)], .0024) + [q for x in (-.036, -.018, 0, .018, .036) for q in stroke([(x, 1.614), (x, 1.589)], .0018)]), head_w)\
+ .raw('GLOW', *flat(both(oval(.041, 1.674, .009, .010)), .0018), head_w).add('SKIN', neck, (-.1, 1.42, -.12), (.1, 1.62, .1), .008, 160)
+foxear = lambda p: smax(cap(mx(p), (.058, 1.765, -.01), (.086, 1.870, -.02), .036, .007), -ell(mx(p), (.072, 1.815, .020), (.018, .045, .020)), .006)
+drumhead('volpe', noears=1).head('SKIN', foxear, 460).head('SKIN2', lambda p: ell(mx(p), (.071, 1.808, .001), (.015, .040, .010)), 120).head('SKIN2', lambda p: box(p, (0, 1.612, .108), (.046, .030, .040), .020), 340).head('DARK', lambda p: box(p, (0, 1.634, .150), (.015, .010, .009), .007), 140, h=.0045)
+drumhead('rettile', noears=1).head('SKIN', lambda p: smax(box(p, (0, 1.612, .105), (.066, .030, .048), .020), -U(sph(mx(p), (.020, 1.634, .152), .006), box(p, (0, 1.605, .12), (.08, .0025, .06), .001)), .003), 700, h=.0045)\
+ .head('SKIN2', lambda p: U(*[cap(p, (0, a, b), (0, a + c, b - .022), .018, .003) for a, b, c in ((1.782, .045, .045), (1.785, -.005, .055), (1.775, -.055, .050), (1.725, -.095, .030))]), 460)
+P('head_pupazzo', noears=1, noeyes=1, covers=[0]).head('WHITE', lambda p: ell(p, (0, 1.680, HZ), (.118, .116, .116)), 900).add('WHITE', neck, (-.1, 1.42, -.12), (.1, 1.62, .1), .008, 160)\
+ .head('C', lambda p: cap(p, (0, 1.672, .10), (.012, 1.662, .21), .020, .004), 160)\
+ .head('DARK', lambda p: U(sph(mx(p), (.040, 1.712, .100), .014), *[sph(mx(p), (x, y, z), .0085) for x, y, z in ((0, 1.615, .092), (.025, 1.620, .090), (.047, 1.634, .084))]), 520)
 
 # orecchie
 def ear(p, tip=0):
-    q = mx(p); c = (.090, 1.655, -.014); R = rot('y', 25)
-    d = ell(q, c, (.011, .031, .021), R); 
-    if tip: d = smin(d, cap(q, (.092, 1.667, -.018), (.118 + tip * .3, 1.70 + tip * .35, -.05 - tip * .3), .017, .003), .015)
-    return smax(d, -ell(q, (.102, 1.657, -.006), (.009, .02, .012), R), .006)
-P('ears_umane').head('SKIN', ear, 340, h=.004, lo=(-.16, 1.55, -.12), hi=(.16, 1.82, .1))
-P('ears_elfo').head('SKIN', lambda p: ear(p, .1), 420, h=.004, lo=(-.24, 1.55, -.18), hi=(.24, 1.86, .1))
-P('ears_gatto').head('HAIR', foxear, 480).head('SKIN2', lambda p: ell(mx(p), (.068, 1.782, .001), (.014, .042, .010)), 120)
-bun = lambda p: path(mx(p), [(.035, 1.76, -.02), (.055, 1.86, -.035), (.06, 1.96, -.06)], [.020, .027, .012], .02)
-P('ears_coniglio').head('HAIR', bun, 420, hi=(.24, 2.1, .2)).head('SKIN2', lambda p: path(mx(p), [(.04, 1.79, 0), (.055, 1.86, -.012), (.06, 1.94, -.040)], [.007, .016, .005], .02), 160, hi=(.24, 2.1, .2))
-P('ears_alce').head('A', lambda p: U(path(mx(p), [(.045, 1.77, -.01), (.10, 1.85, -.02), (.12, 1.95, -.02)], [.015, .013, .006], .01), cap(mx(p), (.095, 1.845, -.02), (.155, 1.89, .0), .011, .005), cap(mx(p), (.108, 1.90, -.02), (.075, 1.96, .0), .009, .004)), 620, hi=(.26, 2.1, .2))
+    d = box(mx(p), (.104, 1.672, HZ), (.013, .024, .018), .011)
+    return smin(d, cap(mx(p), (.110, 1.682, HZ - .004), (.165, 1.740, -.030), .017, .003), .012) if tip else d
+P('ears_umane').head('SKIN', ear, 300, h=.0045)
+P('ears_elfo').head('SKIN', lambda p: ear(p, 1), 420, h=.0045, hi=(.28, 2.1, .2), lo=(-.28, 1.4, -.3))
+P('ears_gatto').head('HAIR', foxear, 480).head('SKIN2', lambda p: ell(mx(p), (.071, 1.808, .001), (.015, .040, .010)), 120)
+bun = lambda p: path(mx(p), [(.038, 1.77, -.02), (.052, 1.88, -.030), (.058, 1.99, -.045)], [.022, .030, .016], .02)
+P('ears_coniglio').head('HAIR', bun, 420, hi=(.24, 2.14, .2)).head('SKIN2', lambda p: path(mx(p), [(.043, 1.82, .008), (.052, 1.88, .000), (.057, 1.96, -.020)], [.010, .018, .008], .02), 160, hi=(.24, 2.14, .2))
+P('ears_alce').head('A', lambda p: U(path(mx(p), [(.045, 1.77, -.01), (.10, 1.85, -.02), (.12, 1.95, -.02)], [.017, .015, .010], .01), cap(mx(p), (.095, 1.845, -.02), (.160, 1.89, .0), .013, .008), cap(mx(p), (.108, 1.90, -.02), (.070, 1.96, .0), .011, .007)), 620, hi=(.26, 2.1, .2))
 
-# occhi
-def lids(cut, ang, low=-.6):
-    def f(p):
-        q = mx(p) - V(*EYE); a = np.radians(ang); s = length(q) - (ER + .0035)
-        up = -(q[..., 1] * np.cos(a) - (q[..., 0]) * np.sin(a) - ER * cut); lo = q[..., 1] - ER * low
-        return smax(s, -smax(-up, -lo, .001), .002)
-    return f
-def eyes(name, cut, ang, low=-.62, iris=.62, pup=.30, slit=1, izone='IRIS', pz='PUPIL', white='EYE'):
+# occhi disegnati: contorno scuro, iride colorata, pupilla, luccichio
+EX, EY = .041, 1.673
+def eyes(name, *layers):
     p = P('eyes_' + name)
-    p.head(white, lambda p: sph(mx(p), EYE, ER), 420, h=.004, lo=(-.1, 1.62, 0), hi=(.1, 1.76, .16))
-    p.head('SKIN', lids(cut, ang, low), 700, h=.0036, lo=(-.1, 1.62, 0), hi=(.1, 1.76, .16))
-    p.raw(izone, *disc(EYE, ER, iris, .0008), head_w); p.raw(pz, *disc(EYE, ER, pup, .0016, slit=slit, n=14, rings=2), head_w)
-    p.raw('WHITE', *disc(EYE, ER, .11, .0024, n=8, rings=1, up=17, side=-14), head_w)
-eyes('normali', .48, 0); eyes('decisi', .34, 20); eyes('assonnati', .10, -6); eyes('spalancati', .85, 0, -.85, .55, .24); eyes('felini', .42, 14, -.55, .74, .52, .28)
-eyes('laser', .40, 12, -.5, .60, .26, 1, 'GLOW', 'WHITE', 'DARK'); eyes('demone', .36, 18, -.6, .66, .5, .22, 'GLOW', 'DARK', 'DARK')
-def brows(name, pts, r): P('brows_' + name).head('BROW', lambda p: facepath(mx(p), pts, r, .003), 260, h=.004, lo=(-.12, 1.64, 0), hi=(.12, 1.80, .16))
-brows('naturali', [(.016, 1.703), (.040, 1.712), (.062, 1.702)], [.0058, .0060, .0035]); brows('folte', [(.013, 1.703), (.040, 1.713), (.066, 1.702)], [.0095, .0100, .005])
-brows('arrabbiate', [(.012, 1.694), (.040, 1.710), (.066, 1.722)], [.0085, .0075, .003]); brows('sottili', [(.018, 1.708), (.042, 1.722), (.064, 1.710)], [.003, .0036, .002])
-brows('triste', [(.014, 1.719), (.040, 1.712), (.064, 1.698)], [.0065, .006, .003])
-def mouth(name, pts, r, teeth=None):
-    p = P('mouth_' + name).head('LIP', lambda p: facepath(p, pts, r, .0), 260, h=.0035, lo=(-.08, 1.55, 0), hi=(.08, 1.66, .16))
-    if teeth: p.head('WHITE', lambda p: facepath(p, teeth[0], teeth[1], .002), 160, h=.003, lo=(-.08, 1.55, 0), hi=(.08, 1.66, .16))
-mouth('neutra', [(-.027, 1.601), (0, 1.603), (.027, 1.601)], [.003, .0062, .003]); mouth('sorriso', [(-.034, 1.611), (-.018, 1.601), (0, 1.598), (.018, 1.601), (.034, 1.611)], [.003, .005, .006, .005, .003])
-mouth('ghigno', [(-.024, 1.599), (0, 1.600), (.022, 1.605), (.036, 1.615)], [.003, .0055, .0052, .003]); mouth('denti', [(-.036, 1.612), (-.018, 1.602), (0, 1.599), (.018, 1.602), (.036, 1.612)], [.004, .0095, .0108, .0095, .004], ([(-.024, 1.606), (0, 1.602), (.024, 1.606)], [.004, .0055, .004]))
-mouth('zanne', [(-.030, 1.599), (0, 1.603), (.030, 1.599)], [.003, .0075, .003], ([(.017, 1.604), (.018, 1.588)], [.004, .0012]))
+    for k, (z, sh) in enumerate(layers): p.raw(z, *flat(both(*sh), .0008 + k * .0007), head_w)
+def ov(a, b, dx=0, dy=0, r=0, sq=2.2): return oval(EX + dx, EY + dy, a, b, 24, r, sq)
+def clip(sh, k, side=1):   # taglia sopra (side 1) o sotto una retta y = k0 + k1 x
+    out = []; f = lambda q: (q[1] - k[0] - k[1] * q[0]) * side; n = len(sh)
+    for i in range(n):
+        a, b = sh[i], sh[(i + 1) % n]; fa, fb = f(a), f(b)
+        if fa <= 0: out.append(a)
+        if fa * fb < 0: t = fa / (fa - fb); out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    return out
+gl = [ov(.0040, .0052, -.0045, .0095)]
+eyes('normali', ('PUPIL', [ov(.0135, .0215)]), ('IRIS', [ov(.0098, .0135, 0, -.0045)]), ('PUPIL', [ov(.0058, .0088, 0, -.0025)]), ('WHITE', gl))
+K = (EY + .0030 - .42 * EX, .42); eyes('decisi', ('PUPIL', [clip(ov(.0165, .0200), K)]), ('IRIS', [clip(ov(.0100, .0125, -.001, -.0050), (K[0] - .003, K[1]))]), ('PUPIL', [ov(.0050, .0060, -.001, -.0055)]), ('WHITE', [ov(.0030, .0034, -.0050, -.0015)]))
+K = (EY + .0010, 0); eyes('assonnati', ('PUPIL', [clip(ov(.0160, .0170), K)] + stroke([(EX - .0205, EY + .0015), (EX, EY + .0028), (EX + .0205, EY + .0005)], .0028)), ('IRIS', [clip(ov(.0100, .0115, 0, -.0030), (EY - .0020, 0))]), ('PUPIL', [clip(ov(.0052, .0075, 0, -.0030), (EY - .0020, 0))]), ('WHITE', [ov(.0026, .0026, -.005, -.0055)]))
+eyes('spalancati', ('PUPIL', [ov(.0245, .0275)]), ('WHITE', [ov(.0215, .0245)]), ('IRIS', [ov(.0105, .0120)]), ('PUPIL', [ov(.0055, .0065)]), ('WHITE', [ov(.0024, .0028, -.0035, .0045)]))
+eyes('felini', ('PUPIL', [ov(.0195, .0170, r=14, sq=1.75)]), ('IRIS', [ov(.0165, .0138, r=14, sq=1.8)]), ('PUPIL', [ov(.0034, .0125)]), ('WHITE', [ov(.0028, .0034, -.0055, .0060)]))
+eyes('laser', ('DARK', [ov(.0240, .0130, sq=5)]), ('GLOW', [ov(.0200, .0088, sq=5)]), ('WHITE', [ov(.0130, .0030, sq=4)]))
+K = (EY + .0030 - .55 * EX, .55); eyes('demone', ('DARK', [clip(ov(.0225, .0205), K)]), ('GLOW', [clip(ov(.0180, .0165), (K[0] - .0035, K[1]))]), ('DARK', [ov(.0026, .0062, 0, -.0060)]))
+def brows(name, pts, r): P('brows_' + name).raw('BROW', *flat(both(*stroke(pts, r)), .0016), head_w)
+brows('naturali', [(.024, 1.7060), (.041, 1.7110), (.058, 1.7050)], [.0036, .0042, .0026]); brows('folte', [(.021, 1.7060), (.041, 1.7120), (.062, 1.7050)], [.0066, .0072, .0050])
+brows('arrabbiate', [(.018, 1.6935), (.040, 1.7070), (.062, 1.7150)], [.0056, .0054, .0034]); brows('sottili', [(.025, 1.7070), (.042, 1.7135), (.058, 1.7060)], [.0018, .0022, .0014])
+brows('triste', [(.021, 1.7170), (.041, 1.7110), (.060, 1.6990)], [.0040, .0044, .0028])
+MY = 1.6170
+def mouth(name, *layers):
+    p = P('mouth_' + name)
+    for k, (z, sh) in enumerate(layers): p.raw(z, *flat(sh, .0008 + k * .0007), head_w)
+mouth('neutra', ('LIP', stroke([(-.019, MY), (0, MY - .0006), (.019, MY)], .0024)))
+SM = [(-.031, MY + .007), (-.016, MY - .0045), (0, MY - .0080), (.016, MY - .0045), (.031, MY + .007)]
+mouth('sorriso', ('LIP', stroke(SM, [.0020, .0026, .0028, .0026, .0020])))
+mouth('ghigno', ('LIP', stroke([(-.022, MY - .003), (0, MY - .005), (.018, MY), (.030, MY + .0095)], [.0018, .0026, .0028, .0024]) + stroke([(.0250, MY + .0120), (.0350, MY + .0072)], .0018)))
+half = lambda w, d, y: [(x, y + .10 * d * (1 - (x / w) ** 2) * 0) for x in np.linspace(w, -w, 7)] + [(-w * np.cos(t), y - d * np.sin(t)) for t in np.linspace(0, np.pi, 17)[1:-1]]
+mouth('denti', ('LIP', [half(.037, .0270, MY + .0100)]), ('WHITE', [half(.0335, .0225, MY + .0080)]), ('LIP', stroke([(-.031, MY - .0015), (0, MY - .0020), (.031, MY - .0015)], .0009)))
+mouth('zanne', ('LIP', stroke(SM, .0025)), ('WHITE', both([(.0115, MY - .0060), (.0205, MY - .0020), (.0175, MY - .0165)])))
 
 # barba
-jaw = lambda p, o: smax(_head(p) - o, below(p, 1.625), .012)
-nomouth = lambda p: ell(p, (0, 1.602, .10), (.026, .0095, .04))
-P('beard_corta').head('HAIR', lambda p: smax(smax(jaw(p, .006), -nomouth(p), .006), -p[..., 2] - .005, .01), 700)
-P('beard_lunga').head('HAIR', lambda p: smax(smin(smax(jaw(p, .013), -p[..., 2] - .005, .01), path(p, [(0, 1.575, .062), (0, 1.52, .085), (0, 1.455, .085)], [.055, .045, .008], .03), .03) + .0025 * np.sin(p[..., 0] * 330 + p[..., 1] * 60), -nomouth(p), .006), 1100)
-stache = lambda p, k=0: facepath(mx(p), [(.003, 1.619), (.022, 1.617), (.040 + k * .4, 1.606 + k)], [.0085, .008, .0025], .004)
-P('beard_baffi').head('HAIR', stache, 300, h=.004); P('beard_manubrio').head('HAIR', lambda p: facepath(mx(p), [(.003, 1.619), (.024, 1.614), (.044, 1.612), (.054, 1.628)], [.0085, .008, .005, .002], .006), 360, h=.004)
-P('beard_pizzetto').head('HAIR', lambda p: U(stache(p), cap(p, (0, 1.580, .078), (0, 1.553, .086), .015, .006)), 420, h=.004)
-P('beard_natale').head('WHITE', lambda p: smax(smin(smax(jaw(p, .018), -p[..., 2] - .01, .01), path(p, [(0, 1.575, .05), (0, 1.52, .075), (.012, 1.44, .085), (-.01, 1.39, .10)], [.070, .062, .035, .006], .03), .03) + .004 * np.sin(p[..., 0] * 160 + 30 * p[..., 1]) * np.sin(p[..., 1] * 130), -nomouth(p), .006), 1200, lo=(-.24, 1.30, -.2)).head('WHITE', lambda p: stache(p, -.012) - .004, 260, h=.004)
+jaw = lambda p, o: smax(smax(_head(p) - o, below(p, 1.650), .008), U(below(p, 1.625), .060 - np.abs(p[..., 0])), .008)
+nomouth = lambda p: box(p, (0, 1.6170, .11), (.036, .0150, .05), .012)
+P('beard_corta').head('HAIR', lambda p: smax(smax(jaw(p, .006), -nomouth(p), .004), -p[..., 2] - .005, .006), 700, h=.0045)
+P('beard_lunga').head('HAIR', lambda p: smax(smin(smax(jaw(p, .014), -p[..., 2] - .005, .006), box(p, (0, 1.545, .085), (.062, .055, .030), .022), .02), -nomouth(p), .005), 900)
+stache = lambda p, k=0: U(*[cap(mx(p), onface(a, y1), onface(b, y2), r1, r2) for a, y1, b, y2, r1, r2 in ((.004, 1.6400, .022, 1.6400, .0095, .0090), (.022, 1.6400, .043, 1.6290 + k, .0090, .0050))])
+P('beard_baffi').head('HAIR', stache, 340, h=.004); P('beard_manubrio').head('HAIR', lambda p: U(stache(p), cap(mx(p), onface(.043, 1.6290), onface(.056, 1.6480), .0055, .0028)), 420, h=.004)
+P('beard_pizzetto').head('HAIR', lambda p: U(stache(p), box(p, (0, 1.578, .100), (.020, .020, .012), .008)), 460, h=.004)
+P('beard_natale').head('WHITE', lambda p: smax(smin(smax(jaw(p, .020), -p[..., 2] - .01, .008), path(p, [(0, 1.560, .07), (0, 1.50, .085), (0, 1.43, .090)], [.070, .058, .028], .03), .02) + .004 * np.sin(p[..., 0] * 130) * np.sin(p[..., 1] * 110), -nomouth(p), .006), 1200, lo=(-.24, 1.28, -.2)).head('WHITE', lambda p: stache(p, -.006) - .004, 300, h=.0045)
 
 # capelli
-skul = lambda p, o: ell(p, (0, 1.690, -.016), (.088 + o, .102 + o, .104 + o))
-def hairline(p, y=1.735, back=1.62):   # negativo dove ci sono i capelli
-    z = p[..., 2]; return (back + (y - back) * ss(-.055, .045, z)) - p[..., 1]
-def hcap(p, o=.010, y=1.735, back=1.62): return smax(skul(mx(p), o), hairline(p, y, back), .012)
+skul = drum
 def tuft(p, L, k=.012):
     d = None
     for a, b, r in L:
         e = cap(p, a, b, r, .004); d = e if d is None else smin(d, e, k)
     return d
-P('hair_rasati').head('HAIR', lambda p: hcap(p, .0035), 600)
-P('hair_corti').head('HAIR', lambda p: smin(hcap(p, .014), tuft(p, [((x * .5, 1.785, .03), (x + .015, 1.80 - abs(x) * .4, .088), .026) for x in (-.05, -.02, .015, .05)]), .02), 1000)
-P('hair_ciuffo').head('HAIR', lambda p: smin(hcap(p, .009), path(p, [(-.045, 1.765, .05), (-.02, 1.825, .075), (.03, 1.835, .06), (.07, 1.80, .02)], [.026, .036, .032, .012], .03), .025) + .0018 * np.sin(p[..., 0] * 260 + p[..., 1] * 90), 1200)
-P('hair_mohawk').head('HAIR', lambda p: smin(hcap(p, .002), smax(np.abs(p[..., 0]) - .016 + .10 * np.maximum(p[..., 1] - 1.80, 0) + .5 * np.maximum(1.775 - p[..., 1], 0) * (p[..., 2] > .03), U(sph(p, (0, 1.73, -.03), .155) + .6 * np.maximum(p[..., 2] - .04, 0) * (p[..., 1] < 1.80)) + .012 * np.sin(np.arctan2(p[..., 1] - 1.73, p[..., 2] + .03) * 16), .01), .01), 1300)
-rng = np.random.default_rng(4)
-def spikes():
-    L = []
-    for th in np.linspace(-2.9, 2.9, 11):
-        for el, ln in ((.35, .055), (.85, .085), (1.3, .09)):
-            if abs(th) < .8 and el < .5: continue
-            a = th + (.25 if el > .5 else 0); d = V(np.sin(a) * np.cos(el), np.sin(el), np.cos(a) * np.cos(el)); c = V(0, 1.695, -.016)
-            L.append((c + d * .085, c + d * (.10 + ln) + V(0, -.01, -.02), .030))
-    return L
-SPK = spikes(); P('hair_spettinati').head('HAIR', lambda p: smin(hcap(p, .010), tuft(p, SPK, .010), .015), 1900)
-def bob(p, y0, o=.022, fr=1.742):
-    q = mx(p); d = smin(skul(q, o), smax(ell(q, (0, 1.66, -.03), (.108, .16, .095)), above(p, y0), .015), .03)
-    face = I(-(p[..., 2] - .012), above(p, y0 - .2)); cut = smax(ell(q, (0, 1.63, .10), (.078, .118, .115)), below(p, fr), .012)
-    return smax(d, -cut, .012) + .0016 * np.sin(np.arctan2(p[..., 0], p[..., 2]) * 34)
-P('hair_caschetto').head('HAIR', lambda p: bob(p, 1.575), 1500)
-P('hair_lunghi').head('HAIR', lambda p: smin(bob(p, 1.56, .020, 1.755), smax(ell(p, (0, 1.50, -.075), (.105, .24, .042)), below(p, 1.70), .03) + .003 * np.sin(p[..., 0] * 190), .03), 2000, w=chain(['head', 'hairb'], 1, [1.56], .09), lo=(-.24, 1.18, -.30))
-P('hair_coda').head('HAIR', lambda p: hcap(p, .010, 1.74, 1.635), 800).head('HAIR', lambda p: path(p, [(0, 1.755, -.10), (0, 1.77, -.165), (0, 1.66, -.20), (0, 1.50, -.185)], [.022, .034, .036, .005], .03) + .002 * np.sin(p[..., 0] * 260), 800, w=rigid('hairb'), lo=(-.1, 1.35, -.34)).head('C', lambda p: tor(p, (0, 1.762, -.128), .02, .008, 2), 160)
-P('hair_chignon').head('HAIR', lambda p: hcap(p, .010, 1.74, 1.635) + .0015 * np.sin(p[..., 0] * 300), 900).head('HAIR', lambda p: sph(p, (0, 1.815, -.07), .046) + .003 * np.sin(p[..., 1] * 260 + p[..., 0] * 160), 500).head('C', lambda p: tor(p, (0, 1.785, -.055), .034, .007, 1, rot=rot('x', 28)), 200)
-P('hair_ricci').head('HAIR', lambda p: smax(smin(hcap(p, .02), ell(p, (0, 1.735, -.035), (.150, .135, .135)), .03) + .009 * np.sin(p[..., 0] * 95) * np.sin(p[..., 1] * 95 + 1) * np.sin(p[..., 2] * 95), -ell(p, (0, 1.63, .11), (.085, .108, .12)), .02), 2000)
-def braid(q): return U(*[ell(q, (.085 + .006 * i, 1.60 - i * .034, .012 + .006 * i), (.020 - .0012 * i, .024, .019 - .001 * i)) for i in range(8)])
-P('hair_trecce').head('HAIR', lambda p: smax(hcap(p, .011, 1.745, 1.60), .004 - np.abs(p[..., 0]) - .0, .008), 1000).head('HAIR', lambda p: braid(mx(p)), 1000, w=chain(['head', 'hairb'], 1, [1.52], .1), lo=(-.2, 1.25, -.1)).head('C', lambda p: tor(mx(p), (.127, 1.36, .054), .008, .006), 160, w=chain(['head', 'hairb'], 1, [1.52], .1), lo=(-.2, 1.25, -.1))
-P('hair_dread').head('HAIR', lambda p: hcap(p, .012, 1.745, 1.62), 700).head('HAIR', lambda p: U(*[path(p, [(np.sin(a) * .08, 1.75, -.02 + np.cos(a) * .08), (np.sin(a) * .122, 1.66, -.03 + np.cos(a) * .115), (np.sin(a) * .128, 1.52 - .03 * (i % 2), -.04 + np.cos(a) * .115)], [.014, .014, .008]) for i, a in enumerate(np.linspace(1.15, 5.13, 12))]), 2000, w=chain(['head', 'hairb'], 1, [1.60], .1), lo=(-.24, 1.33, -.30))
+import hair; hair.install(globals())
+hcap = lambda p, o: smax(skul(p, o), 1.735 - .09 * ss(.03, -.05, p[..., 2]) - p[..., 1], .008)
 P('hair_fiamma').head('GLOW', lambda p: smin(hcap(p, .006), tuft(p, [((x, 1.77, z), (x * 1.5 + .012 * np.sin(i * 2.4), 1.90 + .055 * np.cos(i * 1.7), z * 1.2 - .03), .034) for i, (x, z) in enumerate([(0, .04), (.045, .01), (-.045, .01), (.03, -.05), (-.03, -.05), (0, -.09), (.065, -.04), (-.065, -.04)])], .02), .02), 1300, hi=(.24, 2.12, .24))
 
 # cappelli (squash = schiaccia i capelli sopra questa quota, spazio testa)
@@ -290,7 +240,7 @@ P('hat_corna').head('A', lambda p: path(mx(p), [(.05, 1.75, .03), (.105, 1.80, .
 P('hat_strega', squash=1.75).head('A', lambda p: U(smax(ell(p, (0, 1.757, -.012), (.21, .012, .21)), -p[..., 1] + 1.70, .01), path(p, [(0, 1.76, -.012), (0, 1.86, -.02), (.02, 1.95, -.04), (.065, 1.99, -.075)], [.103, .062, .028, .004], .03)), 1000, hi=(.28, 2.14, .28), lo=(-.28, 1.6, -.30)).head('B', lambda p: tor(p, (0, 1.782, -.013), .099, .012), 260).head('GOLD', lambda p: smax(box(p, (0, 1.782, .098), (.018, .016, .006), .003), -box(p, (0, 1.782, .098), (.010, .009, .02), .002), .002), 160, h=.004)
 P('hat_cowboy', squash=1.75).head('A', lambda p: U(np.abs(p[..., 1] - 1.757 - 2.6 * np.maximum(np.abs(p[..., 0]) - .07, 0) ** 2 * 3) * .75 - .006 + .5 * np.maximum(np.sqrt((p[..., 0] / 1.0) ** 2 + ((p[..., 2] + .012) / 1.08) ** 2) - .185, 0) * 1.6, smax(smax(ell(p, (0, 1.76, -.012), (.103, .115, .115)), above(p, 1.75), .01), -ell(p, (0, 1.89, -.01), (.018, .035, .10)), .02)), 1300, hi=(.28, 1.98, .28), lo=(-.28, 1.7, -.30)).head('B', lambda p: tor(p, (0, 1.782, -.012), .100, .009, 1, (1, 1.11)), 260)
 P('hat_cuffie').head('A', lambda p: I(tor(p, (0, 1.70, -.014), .125, .011, 2), above(p, 1.68)), 400).head('B', lambda p: cyl(mx(p), (.092, 1.655, -.014), (.128, 1.655, -.014), .038, .012), 420).head('GLOW', lambda p: tor(mx(p), (.127, 1.655, -.014), .022, .004, 0), 200)
-P('hat_cilindro', squash=1.75).head('A', lambda p: U(cyl(p, (0, 1.752, -.012), (0, 1.763, -.012), .155, .005), cyl(p, (0, 1.75, -.012), (0, 1.93, -.02), .098, .010, .108)), 700).head('B', lambda p: cyl(p, (0, 1.763, -.012), (0, 1.80, -.013), .1015, .004, .1025), 260)
+P('hat_cilindro', squash=1.75).head('A', lambda p: U(cyl(p, (0, 1.752, -.012), (0, 1.763, -.012), .155, .005), cyl(p, (0, 1.75, -.008), (0, 1.94, -.012), .108, .010, .114)), 700).head('B', lambda p: cyl(p, (0, 1.763, -.008), (0, 1.80, -.009), .1115, .004, .1125), 260)
 P('hat_aureola').head('GLOW', lambda p: tor(p, (0, 1.895, -.02), .078, .009, 1, rot=rot('x', -8)), 420)
 P('hat_ninja', squash=1.55, hideears=1).head('A', lambda p: smax(smin(_head(p) - .010, skul(p, .012), .02), -ell(p, (0, 1.668, .13), (.074, .021, .06)), .008), 1500).head('B', lambda p: smax(I(skul(p, .020), np.abs(p[..., 1] - 1.735) - .016), -p[..., 2] - .2, .004), 420).head('B', lambda p: path(p, [(.01, 1.735, -.13), (.05, 1.68, -.20), (.04, 1.60, -.24)], [.014, .018, .006], .01), 220, w=rigid('hairb'))
 P('hat_elfo', squash=1.75).head('A', lambda p: smin(smax(skul(p, .024), above(p, 1.752), .01), path(p, [(0, 1.79, -.02), (0, 1.89, -.05), (0, 1.93, -.13), (0, 1.88, -.19)], [.07, .042, .024, .008], .03), .03), 800, lo=(-.24, 1.6, -.32)).head('B', lambda p: U(*[cap(p, (np.sin(a) * .108, 1.765, -.014 + np.cos(a) * .124), (np.sin(a) * .122, 1.735, -.014 + np.cos(a) * .14), .020, .004) for a in np.arange(12) * np.pi / 6]), 900).head('GOLD', lambda p: sph(p, (0, 1.865, -.198), .017), 120, lo=(-.24, 1.6, -.32))
@@ -307,83 +257,93 @@ P('face_hockey').head('A', lambda p: smax(smax(I(smin(_head(p), ell(p, (0, 1.65,
 P('face_naso').head('GLOW', lambda p: sph(p, (0, 1.639, .122), .021), 200)
 P('face_oni', hidebeard=1).head('A', lambda p: smax(smax(vis(p, .012), below(p, 1.65), .005), -p[..., 2] - .0, .01), 700).head('DARK', lambda p: facepath(p, [(-.04, 1.60), (0, 1.592), (.04, 1.60)], .011, .010), 200, h=.0045).head('WHITE', lambda p: U(cap(mx(p), (.030, 1.594, .098), (.034, 1.626, .110), .007, .002), *[box(mx(p), (x, 1.596, .113 - x * .35), (.004, .007, .004), .002) for x in (.005, .015)]), 320, h=.004)
 
-# ---------- vestiti: busto ----------
-fold = lambda p, k=1: k * .0032 * np.sin(p[..., 1] * 85 + 14 * np.sin(p[..., 0] * 13) + p[..., 2] * 25) * ss(1.36, 1.1, p[..., 1])
-def sleeve(p, t, s0, s1, flare=0): q = mx(p); s = arm_s(q); return smax(smax(arms(p) - t - flare * np.clip(s, 0, 1), s - s1, .006), s0 - s, .01)
-def shirt(p, t, y0, s1, flare=.02, ynk=1.468, k=1):
-    return smin(smax(smax(trunk(p) - t + fold(p, k), above(p, y0), .006), below(p, ynk - .10 * ss(.0, .12, p[..., 2]) * ss(.1, .0, np.abs(p[..., 0]))), .006), sleeve(p, t, -.04, s1, flare), .03)
-collar = lambda p, y=1.468, R=.066, r=.011: tor(p, (0, y, -.012), R, r, 1, (1.02, 1.0), rot('x', 14))
+# ---------- vestiti: busto (blocchi leggermente piu' grandi del corpo) ----------
+FZ, TOP = .112, 1.475
+def shirt(p, t, y0, s1):
+    return U(smax(trunk(p) - t, above(p, y0), .003), smax(arms(p) - t, arm_s(mx(p)) - s1, .003))
+collar = lambda p, w=.084, y=1.490, h=.014: smax(box(p, (0, y, HZ), (w, h, w - .004), .012), -cyl(p, (0, 1.44, HZ), (0, 1.56, HZ), .056, .002), .003)
 hem = lambda p, t, y, h=.018: I(trunk(p) - t, np.abs(p[..., 1] - y) - h)
 cuff = lambda p, t, s, w=.014: I(arms(p) - t, np.abs(arm_s(mx(p)) - s) - w)
 def star(p, c, R, th, n=5, inner=.45):
     q = p - V(*c); a = np.arctan2(q[..., 0], q[..., 1]); r = np.sqrt(q[..., 0] ** 2 + q[..., 1] ** 2); k = np.abs(((a / (2 * np.pi) * n) % 1) - .5) * 2
     return I((r - R * (inner + (1 - inner) * k ** 1.3)) * .6, np.abs(q[..., 2]) - th)
-onchest = lambda f, t: lambda p: I(trunk(p) - t, f(p), -p[..., 2])
-P('torso_maglietta', covers=[1, 2]).add('A', lambda p: shirt(p, .012, .905, .175, .05), *UP, .009, 2300).add('B', lambda p: U(collar(p, 1.462), cuff(p, .0225, .170, .008)), *UP, .008, 620).add('C', onchest(lambda p: star(p, (0, 1.30, .1), .055, .1), .0145), (-.1, 1.2, 0), (.1, 1.4, .2), .005, 300)
-P('torso_canotta', covers=[2]).add('A', lambda p: smax(smax(trunk(p) - .009 + fold(p), above(p, .905), .006), -U(ell(mx(p), (.20, 1.40, 0), (.075, .13, .2)), ell(p, (0, 1.49, .05), (.075, .10, .12))), .012), *UP, .009, 1500).add('B', lambda p: hem(p, .013, .925, .012), *UP, .009, 300)
-hoodS = lambda p, t=.026: shirt(p, t, .93, .50, .012, 1.47, 1.6)
-P('torso_felpa', covers=[1, 2, 3]).add('A', hoodS, *UP, .010, 2600).add('B', lambda p: U(hem(p, .028, .925, .022), cuff(p, .020, .512, .020)), *UP, .009, 800)\
- .add('A', lambda p: smax(smin(tor(p, (0, 1.475, -.02), .083, .030, 1, (1.05, 1.1), rot('x', 20)), ell(p, (0, 1.43, -.115), (.10, .085, .05)), .04), -ell(p, (0, 1.53, -.01), (.07, .075, .085)), .02), (-.2, 1.3, -.22), (.2, 1.6, .16), .008, 900, rigid('chest'))\
- .add('B', lambda p: I(trunk(p) - .036, box(p, (0, 1.045, .1), (.092, .052, .1), .02)), (-.15, .95, 0), (.15, 1.15, .2), .008, 300).add('C', lambda p: U(path(mx(p), [(.035, 1.425, .105), (.038, 1.33, .152), (.036, 1.27, .150)], [.005, .005, .006])), (-.1, 1.2, 0), (.1, 1.5, .2), .005, 300)
-vest = lambda p, t: smax(smax(smax(trunk(p) - t, above(p, 1.0), .008), below(p, 1.425), .01), -ell(mx(p), (.215, 1.38, 0), (.075, .13, .2)), .015)
-P('torso_tattica', covers=[1, 2, 3]).add('A', lambda p: shirt(p, .013, .93, .50, .008), *UP, .010, 2000).add('B', lambda p: smax(vest(p, .036), -ell(p, (0, 1.47, .06), (.07, .07, .1)), .01), *UP, .009, 1300)\
- .add('C', lambda p: U(*[I(trunk(p) - .062, box(p, (x, 1.09, .1), (.030, .046, .1), .010)) for x in (-.075, 0, .075)], I(trunk(p) - .054, box(p, (.055, 1.27, .1), (.036, .03, .1), .008))), (-.2, .98, 0), (.2, 1.36, .26), .007, 900)\
- .add('DARK', lambda p: U(collar(p, 1.468, .064, .014), hem(p, .040, 1.012, .012), box(mx(p), (.085, 1.435, -.01), (.022, .012, .07), .006)), *UP, .009, 700).add('METAL', lambda p: cyl(p, (-.07, 1.30, .115), (-.07, 1.40, .10), .012), (-.12, 1.25, .05), (0, 1.45, .2), .006, 160, rigid('chest'))
-P('torso_armatura', covers=[1, 2, 3]).add('B', lambda p: shirt(p, .008, .93, .50, .004), *UP, .010, 1500)\
- .add('A', lambda p: U(smax(vest(p, .034) - .012 * ss(.05, .0, np.abs(p[..., 0])) * ss(.0, .06, p[..., 2]), above(p, 1.165), .006), I(trunk(p) - .026, np.abs(p[..., 1] - 1.085) - .032), I(arms(p) - .020, np.abs(arm_s(mx(p)) - .40) - .075)), *UP, .009, 2200)\
- .add('C', lambda p: U(I(trunk(p) - .034, np.abs(p[..., 1] - 1.03) - .012), I(arms(p) - .025, np.abs(np.abs(arm_s(mx(p)) - .40) - .072) - .007), collar(p, 1.455, .078, .016)), *UP, .009, 1000).add('GLOW', lambda p: U(cyl(p, (0, 1.30, .10), (0, 1.30, .166), .030), box(mx(p), (.075, 1.35, .13), (.030, .004, .03), .003, rot('z', -20))), (-.15, 1.2, .05), (.15, 1.42, .2), .006, 400, rigid('chest'))
-P('torso_cappotto', covers=[1, 2, 3]).add('A', lambda p: smax(smin(shirt(p, .024, .95, .50, .02, 1.47, .6), smax(smax(cyl(p * V(1, 1, 1.25), (0, .47, -.01), (0, 1.12, 0), .235, .01, .150), above(p, .48), .01), below(p, 1.12), .02), .03), -I(p[..., 1] * 0 + np.abs(p[..., 0]) - .012 - .10 * np.maximum(1.0 - p[..., 1], 0), -p[..., 2], below(p, 1.02)), .01), (-.72, .42, -.26), (.72, 1.56, .26), .010, 2900, lambda p: w_auto(p, True))\
- .add('B', lambda p: U(smax(tor(p, (0, 1.485, -.018), .082, .026, 1, (1.05, 1.05), rot('x', 22)), -ell(p, (0, 1.50, .11), (.045, .08, .07)), .01), cuff(p, .040, .485, .024), I(trunk(p) - .034, np.abs(np.abs(p[..., 0]) - .055 + .16 * (1.44 - p[..., 1])) - .018, -p[..., 2], np.abs(p[..., 1] - 1.36) - .09)), *UP, .009, 1300)\
- .add('DARK', lambda p: hem(p, .036, 1.05, .018), *UP, .009, 420).add('GOLD', lambda p: U(box(p, (0, 1.05, .125), (.022, .021, .012), .004), *[sph(mx(p), (.045, y, .127 - abs(y - 1.2) * .1), .009) for y in (1.12, 1.19, 1.26)]), (-.1, 1.0, .05), (.1, 1.32, .2), .005, 460)
-P('torso_completo', covers=[1, 2, 3]).add('A', lambda p: smax(shirt(p, .017, .885, .495, .010, 1.465, .4), -I(np.abs(p[..., 0]) - .26 * (p[..., 1] - 1.16), -p[..., 2]), .004), *UP, .009, 2400)\
- .add('WHITE', lambda p: U(smax(I(trunk(p) - .010, np.abs(p[..., 0]) - .10, -p[..., 2]), above(p, 1.10), .004), tor(p, (0, 1.478, -.012), .061, .014, 1, rot=rot('x', 14)), cuff(p, .013, .508, .010)), *UP, .008, 900)\
- .add('B', lambda p: I(trunk(p) - .0235, np.abs(np.abs(p[..., 0]) - .022 - .26 * (p[..., 1] - 1.16)) - .020 * ss(1.14, 1.22, p[..., 1]), -p[..., 2], above(p, 1.15), below(p, 1.455)), (-.2, 1.1, 0), (.2, 1.5, .2), .0065, 500).add('C', lambda p: U(I(trunk(p) - .020, np.abs(p[..., 0]) - .010 - .012 * ss(1.42, 1.18, p[..., 1]), -p[..., 2], above(p, 1.13), below(p, 1.45)), box(p, (0, 1.448, .062), (.014, .013, .010), .005), box(p, (.085, 1.345, .115), (.018, .010, .012), .003, rot('x', -20))), (-.15, 1.1, 0), (.15, 1.5, .2), .006, 420).add('GOLD', lambda p: U(*[sph(p, (0, y, .122 - (1.12 - y) * .02), .008) for y in (1.03, 1.11)]), (-.05, 1, .05), (.05, 1.2, .2), .005, 100)
-P('torso_tuta', covers=[1, 2, 3]).add('A', lambda p: shirt(p, .008, .90, .515, .004, 1.50, 0), *UP, .010, 1900).add('B', lambda p: U(smax(I(trunk(p) - .017, np.abs(np.abs(p[..., 0]) - .11) - .035), np.abs(p[..., 1] - 1.22) - .16, .01), I(arms(p) - .015, np.abs(arm_s(mx(p)) - .14) - .05), I(arms(p) - .015, np.abs(arm_s(mx(p)) - .40) - .05), tor(p, (0, 1.49, -.014), .062, .016)), *UP, .009, 1600)\
- .add('GLOW', lambda p: U(I(trunk(p) - .019, np.abs(np.abs(p[..., 0]) - .070) - .0035, np.abs(p[..., 1] - 1.21) - .16), I(arms(p) - .019, np.abs(np.abs(arm_s(mx(p)) - .27) - .075) - .0035), I(trunk(p) - .016, box(p, (0, 1.30, .1), (.022, .022, .1), .003, rot('z', 45)), -p[..., 2])), *UP, .0065, 1300)
-def zig(p, y, a=.016, w=.0085, f=9): t = np.arctan2(p[..., 0], p[..., 2]) * f / np.pi; return np.abs(p[..., 1] - y - a * (2 * np.abs((t % 1) - .5) * 2 - 1)) - w
-P('torso_maglione', covers=[1, 2, 3]).add('A', lambda p: hoodS(p, .022), *UP, .010, 2300).add('B', lambda p: U(hem(p, .026, .925, .022), cuff(p, .018, .512, .020), tor(p, (0, 1.485, -.014), .064, .022), I(trunk(p) - .0245, zig(p, 1.33), np.abs(p[..., 0]) - .19), I(trunk(p) - .0245, zig(p, 1.09), np.abs(p[..., 0]) - .19)), *UP, .0075, 2200)\
- .add('C', lambda p: U(I(trunk(p) - .0245, np.abs(p[..., 1] - 1.375) - .005, np.abs(p[..., 0]) - .17), I(trunk(p) - .0245, np.abs(p[..., 1] - 1.045) - .005, np.abs(p[..., 0]) - .17), onchest(lambda q: star(q, (0, 1.21, .1), .05, .1, 6, .3), .0255)(p), I(arms(p) - .0265, np.abs(np.abs(arm_s(mx(p)) - .26) - .02) - .005)), *UP, .007, 1500)
-P('torso_kimono', covers=[1, 2]).add('A', lambda p: smax(smin(shirt(p, .018, .90, .40, .11, 1.47, .8), smax(smax(cyl(p * V(1, 1, 1.25), (0, .70, 0), (0, 1.0, 0), .195, .01, .150), above(p, .72), .01), below(p, 1.0), .02), .03), -ell(p, (0, 1.50, .06), (.05, .15, .08)), .01), (-.72, .66, -.26), (.72, 1.56, .26), .010, 2600, lambda p: w_auto(p, True))\
- .add('B', lambda p: U(I(trunk(p) - .025, np.abs(np.abs(p[..., 0]) - .012 - .23 * (p[..., 1] - 1.13)) - .014, -p[..., 2], above(p, 1.08), below(p, 1.47)), hem(p, .035, 1.05, .040)), *UP, .008, 900).add('C', lambda p: U(hem(p, .041, 1.05, .008), ell(p, (0, 1.05, -.165), (.07, .05, .035))), *UP, .008, 520)
+front = lambda p, t, sh: I(trunk(p) - t, sh, .06 - p[..., 2])       # sagoma stampata sul davanti
+rec = lambda p, x, y, w, h: np.maximum(np.abs(p[..., 0] - x) - w, np.abs(p[..., 1] - y) - h)
+CH = ((-.24, .86, .03), (.24, 1.52, .20)); SL = WL - .004
+P('torso_maglietta', covers=[1]).add('A', lambda p: shirt(p, .008, .905, .165), *UP, .009, 900).add('A', lambda p: collar(p, .076, 1.484, .010), (-.12, 1.44, -.12), (.12, 1.53, .12), .006, 200).add('B', lambda p: cuff(p, .0115, .158, .009), *UP, .008, 420).add('C', lambda p: front(p, .0105, star(p, (0, 1.27, .1), .085, .1)), *CH, .005, 420)
+P('torso_canotta', covers=[]).add('A', lambda p: smax(smax(trunk(p) - .008, above(p, .905), .003), -box(mx(p), (.205, 1.46, 0), (.050, .080, .2), .02), .003), *UP, .008, 700, mode='trunk').add('B', lambda p: U(hem(p, .011, .925, .014), front(p, .0105, I(rec(p, 0, 1.44, .085, .05), -rec(p, 0, 1.46, .070, .055)))), CH[0], CH[1], .0055, 420)
+hoodS = lambda p, t=.012: shirt(p, t, .905, SL)
+P('torso_felpa', covers=[1, 3, 4]).add('A', hoodS, *UP, .009, 1000).add('B', lambda p: U(hem(p, .016, .925, .022), cuff(p, .016, WL - .022, .020)), *UP, .008, 620)\
+ .add('A', lambda p: U(collar(p, .100, 1.497, .022), smax(box(p, (0, 1.445, -.150), (.120, .085, .045), .030), -box(p, (0, 1.535, -.130), (.085, .045, .040), .02), .006)), (-.2, 1.3, -.24), (.2, 1.58, .16), .007, 800, rigid('chest'))\
+ .add('A', lambda p: smax(box(p, (0, 1.035, .122), (.120, .060, .014), .008), .72 * (np.abs(p[..., 0]) - .175 + 1.0 * (p[..., 1] - .985)), .004), (-.17, .95, .08), (.17, 1.12, .16), .006, 260).add('C', lambda p: U(box(mx(p), (.042, 1.405, .128), (.006, .070, .006), .004), box(mx(p), (.042, 1.330, .128), (.009, .012, .009), .004)), (-.1, 1.28, .09), (.1, 1.5, .16), .004, 360)
+vest = lambda p, t, y0=1.0, y1=1.44: smax(I(trunk(p) - t, y0 - p[..., 1], p[..., 1] - y1), -box(mx(p), (.225, 1.44, 0), (.045, .090, .2), .02), .006)
+P('torso_tattica', covers=[1, 3, 4]).add('A', hoodS, *UP, .009, 900).add('B', lambda p: vest(p, .030), *UP, .008, 800, mode='trunk')\
+ .add('C', lambda p: U(*[box(p, (x, 1.085, .150), (.040, .052, .020), .008) for x in (-.096, 0, .096)], box(p, (.085, 1.285, .146), (.055, .036, .014), .007)), (-.2, .98, .1), (.2, 1.36, .20), .006, 700, rigid('spine'))\
+ .add('DARK', lambda p: U(*[box(p, (x, 1.118, .160), (.041, .016, .013), .005) for x in (-.096, 0, .096)], box(p, (.085, 1.303, .152), (.056, .014, .011), .005), collar(p, .088)), (-.2, .98, -.12), (.2, 1.54, .20), .006, 700, rigid('chest')).add('METAL', lambda p: U(box(p, (-.105, 1.325, .150), (.028, .048, .016), .006), cyl(p, (-.122, 1.36, .150), (-.122, 1.45, .150), .005)), (-.16, 1.25, .1), (-.05, 1.48, .2), .005, 260, rigid('chest'))
+P('torso_armatura', covers=[1, 3, 4]).add('B', lambda p: shirt(p, .006, .905, SL), *UP, .010, 700)\
+ .add('A', lambda p: U(vest(p, .030, 1.215, 1.47), I(trunk(p) - .022, np.abs(p[..., 1] - 1.135) - .055), I(arms(p) - .018, np.abs(arm_s(mx(p)) - UA - FA * .5) - .070), I(arms(p) - .016, np.abs(arm_s(mx(p)) - .125) - .045)), *UP, .008, 2300)\
+ .add('C', lambda p: U(I(trunk(p) - .028, np.abs(p[..., 1] - 1.045) - .018), I(trunk(p) - .034, np.abs(p[..., 1] - 1.222) - .010), I(arms(p) - .023, np.abs(np.abs(arm_s(mx(p)) - UA - FA * .5) - .066) - .008)), *UP, .008, 1300).add('C', lambda p: collar(p, .100, 1.492, .022), (-.14, 1.44, -.14), (.14, 1.55, .14), .007, 260).add('GLOW', lambda p: U(cyl(p, (0, 1.345, .12), (0, 1.345, .152), .034), box(mx(p), (.105, 1.375, .140), (.040, .006, .006), .003)), (-.17, 1.28, .1), (.17, 1.42, .18), .005, 460, rigid('chest'))
+def skirt(p, y0, y1, w0, w1, d0, d1, r=.02):
+    y = p[..., 1]; k = np.clip((y1 - y) / (y1 - y0), 0, 1); q = p / np.stack([1 + (w0 / w1 - 1) * k, np.ones_like(k), 1 + (d0 / d1 - 1) * k], -1); return box(q, (0, (y0 + y1) / 2, 0), (w1, (y1 - y0) / 2, d1), r) * .9
+coatw = lambda p: w_auto(p, True, 'trunk')
+P('torso_cappotto', covers=[1, 3, 4]).add('A', lambda p: shirt(p, .018, .96, SL), *UP, .009, 1000).add('A', lambda p: smax(skirt(p, .50, 1.02, .268, .228, .195, .132), -I(np.abs(p[..., 0]) - .010 - .09 * np.maximum(.98 - p[..., 1], 0), -p[..., 2]), .004), (-.32, .44, -.24), (.32, 1.08, .24), .009, 1800, coatw)\
+ .add('B', lambda p: U(collar(p, .112, 1.500, .030), front(p, .026, np.abs(np.abs(p[..., 0]) - .040 - .22 * (p[..., 1] - 1.20)) - .024 * ss(1.18, 1.24, p[..., 1]) + (p[..., 1] < 1.19) * .1)), (-.2, 1.15, -.16), (.2, 1.56, .18), .006, 800, rigid('chest')).add('B', lambda p: cuff(p, .026, WL - .030, .026), *UP, .008, 320)\
+ .add('DARK', lambda p: I(trunk(p) - .026, np.abs(p[..., 1] - 1.035) - .022), *UP, .008, 300, mode='trunk').add('GOLD', lambda p: U(smax(box(p, (0, 1.035, .142), (.030, .028, .008), .005), -box(p, (0, 1.035, .142), (.018, .016, .02), .003), .002), *[cyl(mx(p), (.055, y, .12), (.055, y, .138), .012) for y in (1.105, 1.175)]), (-.1, .99, .1), (.1, 1.22, .17), .005, 460, rigid('spine'))
+vee = lambda p, w=.30, y=1.15: np.abs(p[..., 0]) - w * (p[..., 1] - y)
+P('torso_completo', covers=[1, 3, 4]).add('A', lambda p: smax(smax(trunk(p) - .012, above(p, .885), .003), -I(vee(p), .05 - p[..., 2], below(p, 1.6)), .002), *UP, .0085, 700, mode='trunk').add('A', lambda p: smax(arms(p) - .012, arm_s(mx(p)) - SL + .012, .003), *UP, .009, 500, mode='arm')\
+ .add('WHITE', lambda p: front(p, .006, I(np.abs(p[..., 0]) - .13, 1.10 - p[..., 1])), *CH, .007, 200).add('WHITE', lambda p: collar(p, .080, 1.492, .018), (-.12, 1.44, -.12), (.12, 1.54, .12), .006, 220).add('WHITE', lambda p: cuff(p, .009, SL - .006, .012), *UP, .008, 260)\
+ .add('B', lambda p: front(p, .018, I(np.abs(vee(p) - .016) - .016 * ss(1.16, 1.24, p[..., 1]), 1.17 - p[..., 1])), *CH, .005, 460).add('C', lambda p: U(front(p, .012, I(np.abs(p[..., 0]) - .012 - .014 * ss(1.44, 1.20, p[..., 1]), 1.150 - p[..., 1] + np.abs(p[..., 0]) * .8, p[..., 1] - 1.45)), box(p, (0, 1.452, .118), (.017, .015, .012), .006)), *CH, .005, 360)\
+ .add('GOLD', lambda p: U(*[cyl(p, (0, y, .115), (0, y, .130), .009) for y in (1.10, 1.02)]), (-.03, .98, .1), (.03, 1.14, .15), .004, 160, rigid('spine'))
+P('torso_tuta', covers=[1, 3, 4]).add('A', lambda p: shirt(p, .008, .90, SL), *UP, .009, 900).add('B', lambda p: U(front(p, .016, rec(p, 0, 1.29, .130, .100)), I(arms(p) - .015, np.abs(arm_s(mx(p)) - .10) - .040), I(arms(p) - .015, np.abs(arm_s(mx(p)) - UA - .11) - .050), hem(p, .016, 1.03, .026)), *UP, .008, 1700).add('B', lambda p: collar(p, .104, 1.496, .026), (-.14, 1.44, -.14), (.14, 1.55, .14), .007, 260)\
+ .add('GLOW', lambda p: U(front(p, .019, U(rec(mx(p), .100, 1.29, .006, .080), rec(p, 0, 1.33, .040, .026))), I(arms(p) - .018, np.abs(arm_s(mx(p)) - .10) - .006), I(arms(p) - .018, np.abs(arm_s(mx(p)) - UA - .11) - .006)), *UP, .006, 900)
+def dots(p, y):   # motivo nordico a quadretti
+    u = np.abs(((p[..., 0] / .060 + .5) % 1) - .5) * .060; v = np.abs(p[..., 1] - y); return U(np.maximum(u - .021, v - .007), np.maximum(u - .008, v - .020))
+P('torso_maglione', covers=[1, 3, 4]).add('A', lambda p: hoodS(p, .014), *UP, .009, 1000).add('B', lambda p: U(hem(p, .019, .927, .024), cuff(p, .019, WL - .024, .022)), *UP, .008, 620).add('B', lambda p: collar(p, .092, 1.500, .026), (-.14, 1.44, -.14), (.14, 1.55, .14), .007, 260)\
+ .add('B', lambda p: U(front(p, .0185, dots(p, 1.385)), front(p, .0185, dots(p, 1.035))), (-.26, .98, -.15), (.26, 1.45, .15), .0055, 1300).add('C', lambda p: U(I(trunk(p) - .0165, np.abs(np.abs(p[..., 1] - 1.21) - .125) - .006), front(p, .0170, star(p, (0, 1.21, .1), .085, .1, 6, .28))), (-.26, .98, -.15), (.26, 1.45, .15), .0055, 900)
+P('torso_kimono', covers=[1, 3]).add('A', lambda p: U(smax(trunk(p) - .014, above(p, .94), .003), abox(p, .165, .035, 0, (.215, .125, .100), .012)), *UP, .009, 900).add('A', lambda p: skirt(p, .66, 1.00, .262, .224, .190, .128), (-.32, .60, -.24), (.32, 1.06, .24), .010, 500, coatw)\
+ .add('B', lambda p: U(front(p, .021, I(np.abs(vee(p, .32, 1.13) - .018) - .018, 1.10 - p[..., 1])), I(trunk(p) - .026, np.abs(p[..., 1] - 1.05) - .046)), *UP, .007, 700, mode='trunk').add('SKIN', lambda p: front(p, .0165, I(vee(p, .32, 1.13), 1.15 - p[..., 1])), *CH, .006, 160).add('B', lambda p: abox(p, .375, .035, 0, (.012, .128, .103), .010), *UP, .008, 260, mode='arm')\
+ .add('C', lambda p: U(I(trunk(p) - .031, np.abs(p[..., 1] - 1.05) - .010), box(p, (0, 1.07, -.165), (.085, .060, .030), .02)), (-.26, .98, -.22), (.26, 1.15, .16), .008, 520, mode='trunk')
 
 # ---------- gambe ----------
-hipz = lambda p, t, y1: smax(smin(smax(trunk(p) - t, below(p, 1.0), .006), smax(legs(p) - t, below(p, .97), .01), .03), above(p, y1), .006)
-belt = lambda p, t=.017: I(smin(trunk(p), legs(p), .03) - t, np.abs(p[..., 1] - .985) - .017)
-buckle = lambda p: box(p, (0, .985, .118), (.022, .018, .010), .005)
-P('legs_jeans', covers=[2, 6, 7]).add('A', lambda p: hipz(p, .010 + .010 * ss(.45, .1, p[..., 1]), .095) + fold(p * V(1, .8, 1) + V(0, .45, 0), .8) * ss(.7, .2, p[..., 1]), *LEG, .010, 1900).add('B', lambda p: I(legs(p) - .028, np.abs(p[..., 1] - .118) - .022), *LEG, .009, 420).add('DARK', belt, *LEG, .009, 360).add('GOLD', buckle, (-.05, .94, .08), (.05, 1.03, .15), .005, 100, rigid('hips'))
-P('legs_cargo', covers=[2, 6, 7]).add('A', lambda p: hipz(p, .022, .12) + fold(p * V(1, .8, 1) + V(0, .45, 0), 1.3), *LEG, .010, 2000).add('B', lambda p: U(I(legs(p) - .044, box(mx(p), (.19, .66, 0), (.05, .062, .055), .010)), I(legs(p) - .032, box(mx(p), (.114, .50, .08), (.045, .05, .06), .02)), I(legs(p) - .030, np.abs(p[..., 1] - .135) - .016)), *LEG, .008, 1200).add('DARK', lambda p: U(belt(p, .028), I(legs(p) - .030, np.abs(p[..., 1] - .79) - .009, -p[..., 0])), *LEG, .009, 520).add('METAL', buckle, (-.05, .94, .08), (.05, 1.03, .16), .005, 100, rigid('hips'))
-P('legs_corti', covers=[2]).add('A', lambda p: hipz(p, .016 + .030 * ss(.9, .55, p[..., 1]), .565) + fold(p + V(0, .45, 0)), *LEG, .010, 1500).add('B', lambda p: U(I(legs(p) - .0475, np.abs(p[..., 1] - .578) - .012), belt(p, .020)), *LEG, .009, 520)
-P('legs_armatura', covers=[2, 6, 7]).add('B', lambda p: hipz(p, .008, .10), *LEG, .011, 1100).add('A', lambda p: U(I(legs(p) - .030, np.abs(p[..., 1] - .70) - .095, -p[..., 2] - .035), I(legs(p) - .026, np.abs(p[..., 1] - .27) - .13), I(smin(trunk(p), legs(p), .03) - .034, box(mx(p), (.13, .90, .02), (.07, .062, .10), .02))), *LEG, .009, 1700).add('C', lambda p: U(ell(mx(p), (.115, .505, .045), (.05, .058, .045)), belt(p, .026)), *LEG, .009, 620).add('GLOW', lambda p: U(I(legs(p) - .033, np.abs(np.abs(mx(p)[..., 0] - .115)) - .005, -p[..., 2], np.abs(p[..., 1] - .70) - .06), I(legs(p) - .029, np.abs(mx(p)[..., 0] - .12) - .005, -p[..., 2], np.abs(p[..., 1] - .28) - .08)), *LEG, .0065, 360)
-P('legs_eleganti', covers=[2, 6, 7]).add('A', lambda p: hipz(p, .011 + .012 * ss(.5, .1, p[..., 1]), .085), *LEG, .011, 1400).add('B', lambda p: I(legs(p) - .0135 - .012 * ss(.5, .1, p[..., 1]), np.abs(p[..., 2]) - .008, np.abs(p[..., 1] - .5) - .41, -mx(p)[..., 0] + .11), *LEG, .008, 420).add('DARK', belt, *LEG, .009, 340).add('GOLD', buckle, (-.05, .94, .08), (.05, 1.03, .15), .005, 100, rigid('hips'))
-P('legs_leggings', covers=[2, 6, 7]).add('A', lambda p: hipz(p, .006, .10), *LEG, .011, 1300).add('B', lambda p: U(I(legs(p) - .010, np.abs(p[..., 1] - .47) - .07, -p[..., 2]), belt(p, .012)), *LEG, .009, 460).add('GLOW', lambda p: I(legs(p) - .010, np.abs(p[..., 2] + .005) - .004, np.abs(p[..., 1] - .5) - .37, -mx(p)[..., 0] + .11), *LEG, .007, 420)
-P('legs_kilt', covers=[2]).add('A', lambda p: smax(cyl(p * V(1, 1, 1.22), (0, .55, 0), (0, 1.0, 0), .215, .006, .150), above(p, .56), .005) + .006 * np.sin(np.arctan2(p[..., 0], p[..., 2]) * 22) * ss(.95, .6, p[..., 1]), (-.27, .52, -.24), (.27, 1.05, .24), .009, 2200, lambda p: w_auto(p, True)).add('DARK', lambda p: belt(p, .024), *LEG, .009, 340).add('B', lambda p: box(p, (0, .85, .165), (.04, .05, .018), .015), (-.08, .75, .1), (.08, .93, .22), .007, 200, rigid('hips')).add('GOLD', lambda p: box(p, (0, .985, .125), (.024, .018, .010), .005), (-.05, .94, .08), (.05, 1.03, .15), .005, 100, rigid('hips'))
-P('legs_jogger', covers=[2, 6, 7]).add('A', lambda p: hipz(p, .020 + .008 * np.sin(p[..., 1] * 14), .13) + fold(p + V(0, .45, 0), 1.2), *LEG, .010, 1800).add('B', lambda p: I(legs(p) - .0235 - .008 * np.sin(p[..., 1] * 14), np.abs(p[..., 2]) - .013, np.abs(p[..., 1] - .55) - .38, -mx(p)[..., 0] + .11), *LEG, .008, 460).add('C', lambda p: U(I(legs(p) - .016, np.abs(p[..., 1] - .128) - .02), belt(p, .024)), *LEG, .009, 460)
+hipz = lambda p, t, y1, tl=None: U(I(trunk(p) - min(t, .005), p[..., 1] - .985), smax(legs(p) - (t if tl is None else tl), above(p, y1), .003))
+belt = lambda p, t=.0108: I(trunk(p) - t, np.abs(p[..., 1] - .968) - .019)
+buckle = lambda p: smax(box(p, (0, .968, .1185), (.026, .022, .005), .004), -box(p, (0, .968, .1225), (.015, .012, .008), .002), .002)
+bk = lambda pc, z='GOLD': pc.add(z, buckle, (-.05, .93, .10), (.05, 1.0, .15), .004, 260, rigid('hips'))
+side = lambda p, t, w, y, h: I(legs(p) - t, np.abs(p[..., 2]) - w, np.abs(p[..., 1] - y) - h, .15 - mx(p)[..., 0])
+bk(P('legs_jeans', covers=[6, 7]).add('A', lambda p: hipz(p, .006, .110), *LEG, .010, 700).add('B', lambda p: I(legs(p) - .013, np.abs(p[..., 1] - .135) - .026), *LEG, .009, 300).add('B', lambda p: U(I(legs(p) - .009, rec(mx(p), .135, .855, .040, .003), -p[..., 2]), I(legs(p) - .0095, rec(p, .11, .56, .040, .034), -p[..., 2])), *LEG, .005, 320).add('DARK', belt, *LEG, .009, 260))
+bk(P('legs_cargo', covers=[6, 7]).add('A', lambda p: hipz(p, .010, .120), *LEG, .010, 700).add('B', lambda p: U(box(mx(p), (.216, .660, 0), (.020, .066, .066), .008), box(mx(p), (.220, .700, 0), (.021, .022, .070), .006), I(legs(p) - .020, rec(mx(p), LX, .500, .070, .060), -p[..., 2]), I(legs(p) - .016, np.abs(p[..., 1] - .140) - .022)), *LEG, .008, 1000).add('DARK', lambda p: belt(p), *LEG, .009, 260))
+P('legs_corti', covers=[]).add('A', lambda p: hipz(p, .014, .600), *LEG, .009, 560).add('B', lambda p: U(I(legs(p) - .018, np.abs(p[..., 1] - .615) - .014), belt(p), side(p, .0175, .016, .76, .16)), *LEG, .008, 620)
+P('legs_armatura', covers=[6, 7]).add('B', lambda p: hipz(p, .006, .110), *LEG, .010, 600).add('A', lambda p: U(I(legs(p) - .020, np.abs(p[..., 1] - .740) - .085), I(legs(p) - .020, np.abs(p[..., 1] - .285) - .130), box(mx(p), (LX, .500, .118), (.070, .058, .020), .012)), *LEG, .008, 1200).add('C', lambda p: U(I(legs(p) - .026, np.abs(p[..., 1] - .665) - .010), I(legs(p) - .026, np.abs(p[..., 1] - .405) - .010), box(mx(p), (LX, .500, .136), (.034, .028, .008), .006), belt(p)), *LEG, .007, 800)
+bk(P('legs_eleganti', covers=[6, 7]).add('A', lambda p: hipz(p, .006, .095), *LEG, .010, 660).add('B', lambda p: side(p, .009, .012, .50, .39), *LEG, .007, 260).add('DARK', belt, *LEG, .009, 260))
+P('legs_leggings', covers=[6, 7]).add('A', lambda p: hipz(p, .004, .110), *LEG, .010, 600).add('B', lambda p: U(I(legs(p) - .008, np.abs(p[..., 1] - .30) - .070), belt(p, .009)), *LEG, .008, 420).add('GLOW', lambda p: side(p, .010, .007, .52, .37), *LEG, .006, 260)
+P('legs_kilt', covers=[]).add('A', lambda p: skirt(p, .57, .985, .270, .226, .190, .130, .008) + .006 * np.sin((p[..., 0] + p[..., 2] * .9) * 95) * ss(.95, .75, p[..., 1]), (-.32, .52, -.24), (.32, 1.05, .24), .009, 1400, lambda p: w_auto(p, True, 'trunk')).add('DARK', lambda p: belt(p), *LEG, .009, 260).add('GOLD', buckle, (-.05, .93, .10), (.05, 1.0, .15), .004, 260, rigid('hips'))\
+ .add('B', lambda p: U(box(p, (0, .845, .165), (.048, .050, .016), .010), *[cap(p, (x, .800, .176), (x, .755, .182), .009, .006) for x in (-.026, 0, .026)]), (-.08, .72, .10), (.08, .92, .2), .006, 460, rigid('hips'))
+P('legs_jogger', covers=[6, 7]).add('A', lambda p: hipz(p, .010, .150), *LEG, .010, 660).add('B', lambda p: U(side(p, .0135, .020, .53, .36)), *LEG, .007, 260).add('C', lambda p: U(I(legs(p) - .014, np.abs(p[..., 1] - .148) - .026), belt(p)), *LEG, .008, 460)
 
 # ---------- scarpe ----------
 fw = lambda p: rigid('footL', 'footR')(p)
-sole = lambda p, g, y: smax(smax(foot(p, g), below(p, y), .004), -p[..., 1] + .001, .003)
-bootw = w_auto
-P('shoes_sneakers', covers=[8]).add('A', lambda p: smax(foot(p, .010), below(p, .125), .012), *FT, .007, 1100, fw).add('B', lambda p: sole(p, .018, .030), *FT, .006, 700, fw).add('C', lambda p: U(I(foot(p, .013), np.abs(p[..., 2] - .02 - .5 * (p[..., 1] - .05)) - .010, below(p, .085), above(p, .03)), I(foot(p, .013), np.abs(p[..., 1] - .115) - .010)), *FT, .0065, 520, fw).add('WHITE', lambda p: U(*[box(mx(p), (.131, .090 - i * .011, .035 + i * .022), (.022, .004, .005), .003) for i in range(4)]), *FT, .006, 420, fw)
-boot = lambda p, g: smin(foot(p, g), smax(legs(p) - g - .004, below(p, .29), .01), .02)
-P('shoes_stivali', covers=[8]).add('A', lambda p: boot(p, .013), *FT, .008, 1500, bootw).add('B', lambda p: U(sole(p, .022, .034), I(boot(p, .020), np.abs(p[..., 1] - .275) - .014)), *FT, .007, 900, bootw).add('C', lambda p: U(*[box(mx(p), (.127, .10 + i * .03, .065 - i * .012), (.022, .004, .012), .003) for i in range(6)]), *FT, .006, 520, bootw)
-P('shoes_corazzati', covers=[8]).add('A', lambda p: U(I(boot(p, .026), np.abs(p[..., 1] - .20) - .085), I(foot(p, .020), -p[..., 2] + .03)), *FT, .008, 1300, bootw).add('B', lambda p: boot(p, .010), *FT, .009, 800, bootw).add('C', lambda p: U(sole(p, .028, .030), I(foot(p, .026), np.abs(p[..., 2] - .06) - .010)), *FT, .007, 800, fw).add('GLOW', lambda p: I(foot(p, .030), np.abs(p[..., 1] - .034) - .004), *FT, .0065, 420, fw)
-P('shoes_elfo', covers=[8]).add('A', lambda p: smin(smax(foot(p, .010), below(p, .16), .01), path(mx(p), [(.138, .035, .15), (.14, .045, .215), (.14, .095, .235), (.14, .115, .205)], [.036, .022, .014, .007], .02), .02), *FT, .007, 1300, fw).add('GOLD', lambda p: sph(mx(p), (.14, .118, .198), .015), *FT, .006, 160, fw).add('B', lambda p: U(*[cap(mx(p), (.125 + np.sin(a) * .045, .150, -.018 + np.cos(a) * .045), (.125 + np.sin(a) * .068, .118, -.018 + np.cos(a) * .068), .017, .004) for a in np.arange(7) * np.pi * 2 / 7]), *FT, .007, 900, fw)
-P('shoes_hover', covers=[8]).add('A', lambda p: boot(p, .014), *FT, .008, 1100, bootw).add('B', lambda p: U(box(mx(p), (.128, .05, -.075), (.040, .045, .030), .014), I(foot(p, .024), -p[..., 2] + .06, below(p, .06))), *FT, .007, 620, fw).add('GLOW', lambda p: U(sole(p, .012, .012), box(mx(p), (.128, .05, -.105), (.022, .022, .008), .006), I(boot(p, .018), np.abs(p[..., 1] - .22) - .006)), *FT, .0065, 700, bootw)
+sole = lambda p, g, y: smax(I(box(mx(p), (LX, .058, .012), (LW, .058, .121), .018) - g, below(p, y)), -p[..., 1] + .001, .002)
+bootw = w_auto; shin = lambda p, g, y: I(box(mx(p), (LX, .3075, 0), (LW, .1925, LD), .018) - g, p[..., 1] - y)
+P('shoes_sneakers', covers=[8]).add('A', lambda p: smax(foot(p, .010), below(p, .128), .004), *FT, .008, 460, fw).add('B', lambda p: U(sole(p, .018, .034), I(foot(p, .0145), .095 - p[..., 2], below(p, .075))), *FT, .007, 520, fw).add('C', lambda p: U(I(foot(p, .0145), np.abs(p[..., 2] - .01 - .6 * (p[..., 1] - .07)) - .016, p[..., 1] - .112, .038 - p[..., 1], .14 - mx(p)[..., 0]), *[box(mx(p), (LX, .128, .125 - i * .026), (.040, .006, .007), .003) for i in range(2)]), *FT, .006, 460, fw)
+P('shoes_stivali', covers=[8]).add('A', lambda p: U(foot(p, .012), shin(p, .014, .290)), *FT, .009, 700, bootw).add('B', lambda p: U(sole(p, .021, .036), shin(p, .021, .294) + (p[..., 1] < .262) * .05), *FT, .008, 600, bootw).add('C', lambda p: U(*[box(mx(p), (LX, .150 + i * .034, .124), (.044, .007, .006), .003) for i in range(3)]), *FT, .006, 420, bootw)
+P('shoes_corazzati', covers=[8]).add('B', lambda p: U(foot(p, .010), shin(p, .012, .290)), *FT, .009, 560, bootw).add('A', lambda p: U(I(foot(p, .022), .035 - p[..., 2]), I(shin(p, .024, .275), .150 - p[..., 1])), *FT, .008, 760, bootw).add('C', lambda p: U(sole(p, .028, .034), I(foot(p, .028), np.abs(p[..., 2] - .055) - .012), I(shin(p, .030, .280), .256 - p[..., 1])), *FT, .008, 700, bootw)
+P('shoes_elfo', covers=[8]).add('A', lambda p: U(smax(foot(p, .010), below(p, .135), .004), path(mx(p), [(LX, .050, .12), (LX, .060, .205), (LX, .115, .245), (LX, .150, .215)], [.052, .036, .022, .012], .02)), *FT, .008, 900, fw).add('GOLD', lambda p: sph(mx(p), (LX, .158, .200), .020), *FT, .007, 240, fw).add('B', lambda p: U(*[cap(mx(p), (LX + x, .140, z), (LX + x * 1.25, .098, z * 1.22), .020, .004) for x, z in ((-.07, .08), (0, .10), (.07, .08), (.09, 0), (-.07, -.08), (0, -.10), (.07, -.08))]), *FT, .007, 700, fw)
+P('shoes_hover', covers=[8]).add('A', lambda p: U(smax(foot(p, .012), .030 - p[..., 1], .003), shin(p, .012, .260)), *FT, .009, 640, bootw).add('B', lambda p: U(box(mx(p), (LX, .075, -.125), (.070, .045, .025), .010), I(foot(p, .020), .070 - p[..., 2], below(p, .085), .030 - p[..., 1])), *FT, .008, 560, fw).add('GLOW', lambda p: U(sole(p, .006, .026), box(mx(p), (LX, .075, -.150), (.045, .020, .006), .004)), *FT, .007, 460, fw)
 
 # ---------- guanti ----------
-P('gloves_pelle', covers=[5]).add('A', lambda p: smax(smin(hand(p, .005), arms(p) - .009, .012), .475 - arm_s(mx(p)), .006), *HD, .0065, 1500).add('B', lambda p: cuff(p, .017, .482, .013), *HD, .007, 300)
-P('gloves_mezzedita').add('A', lambda p: smax(smax(smin(hand(p, .005), arms(p) - .008, .012), .49 - arm_s(mx(p)), .006), arm_s(mx(p)) - .640, .004), *HD, .0065, 1000).add('B', lambda p: U(cuff(p, .014, .50, .012), *[sph(mx(p), WR + D * .092 + N * -.012 + T * (-.036 + .0235 * i), .010) for i in range(4)]), *HD, .006, 620)
-P('gloves_corazza', covers=[5]).add('B', lambda p: smax(smin(hand(p, .004), arms(p) - .008, .012), .49 - arm_s(mx(p)), .006), *HD, .007, 1000).add('A', lambda p: U(I(arms(p) - .030, np.abs(arm_s(mx(p)) - .455) - .055), box(mx(p), WR + D * .055 - N * .018, (.040, .010, .040), .007, np.stack([D, N, T], 1))), *HD, .0075, 800).add('C', lambda p: U(cuff(p, .034, .405, .008), cuff(p, .034, .508, .006)), *HD, .007, 420)
-P('gloves_artigli', covers=[5]).add('A', lambda p: smax(smin(hand(p, .005), arms(p) - .010, .012), .44 - arm_s(mx(p)), .006), *HD, .007, 1200).add('METAL', lambda p: U(*[path(mx(p), [WR + D * .085 - N * .014 + T * z, WR + D * .15 - N * .022 + T * z, WR + D * .225 - N * .004 + T * z], [.008, .008, .0015]) for z in (-.026, 0, .026)]), (-.80, .78, -.1), (.80, 1.1, .1), .0065, 700, rigid('handL', 'handR'))
+hw = lambda p: np.where((arm_s(mx(p)) > WL - .002)[:, None], rigid('handL', 'handR')(p), rigid('farmL', 'farmR')(p))
+P('gloves_pelle', covers=[5]).add('A', lambda p: U(hand(p, .006), cuff(p, .017, WL - .020, .024)), *HD, .008, 640, hw, mode='arm').add('B', lambda p: cuff(p, .022, WL - .040, .007), *HD, .007, 260, hw, mode='arm')
+P('gloves_mezzedita').add('A', lambda p: U(I(hand(p, .006), arm_s(mx(p)) - WL - .055), cuff(p, .017, WL - .012, .013)), *HD, .008, 560, hw, mode='arm').add('B', lambda p: U(*[abox(p, WL + .030, -AW - .004, z, (.012, .006, .011), .004) for z in (-.045, -.015, .015, .045)]), *HD, .005, 460, hw, mode='arm')
+P('gloves_corazza', covers=[5]).add('B', lambda p: hand(p, .005), *HD, .008, 420, hw, mode='arm').add('A', lambda p: U(cuff(p, .024, WL - .060, .055), abox(p, WL + .045, -AW - .006, 0, (.036, .014, .062), .008)), *HD, .008, 640, hw, mode='arm').add('GLOW', lambda p: U(abox(p, WL + .045, -AW - .021, 0, (.020, .004, .008), .002), abox(p, WL - .060, -AW - .025, 0, (.034, .004, .008), .002)), *HD, .005, 260, hw, mode='arm')
+P('gloves_artigli', covers=[5]).add('A', lambda p: U(hand(p, .007), cuff(p, .017, WL - .030, .030)), *HD, .008, 560, hw, mode='arm').add('METAL', lambda p: U(*[path(mx(p), [A3(WL + .060, -AW, z), A3(WL + .130, -AW - .012, z), A3(WL + .200, -AW + .012, z)], [.012, .011, .002]) for z in (-.042, 0, .042)]), (-.86, .80, -.14), (.86, 1.30, .14), .006, 700, hw, mode='arm')
 
-# ---------- spalle ----------
-clavw = lambda p: (lambda W: W)(np.where(np.arange(len(BONES))[None, :] == np.where(p[:, 0] > 0, B['uarmL'], B['uarmR'])[:, None], .7, 0) + np.where(np.arange(len(BONES))[None, :] == np.where(p[:, 0] > 0, B['clavL'], B['clavR'])[:, None], .3, 0))
-SB = ((-.42, 1.22, -.16), (.42, 1.68, .16)); pad = lambda p, g=0: smax(ell(mx(p), (.215, 1.425, -.01), (.098 + g, .085 + g, .100 + g), rot('z', -35)), -ell(mx(p), (.19, 1.385, -.01), (.085, .075, .088), rot('z', -35)), .006)
-P('shoulders_placche').add('A', lambda p: U(pad(p), pad(p + V(0, .045, 0), -.004)), *SB, .008, 1300, clavw).add('C', lambda p: I(pad(p, .006), np.abs((mx(p) - V(.215, 1.425, -.01)) @ norm((.6, -.8, 0)) - .03) - .008), *SB, .007, 420, clavw)
-P('shoulders_spuntoni').add('A', pad, *SB, .008, 900, clavw).add('METAL', lambda p: U(*[cap(mx(p), (.225, 1.49, z), (.27 + abs(z) * .2, 1.60 - abs(z) * .8, z * 1.6), .022, .002) for z in (-.055, -.01, .035)], cap(mx(p), (.285, 1.45, -.01), (.37, 1.50, -.01), .020, .002)), *SB, .007, 620, clavw)
-P('shoulders_sfere').add('A', lambda p: smax(sph(mx(p), (.225, 1.44, -.01), .092), -sph(mx(p), (.27, 1.46, -.01), .058), .008), *SB, .008, 800, clavw).add('GLOW', lambda p: sph(mx(p), (.255, 1.453, -.01), .058), *SB, .008, 360, clavw)
-P('shoulders_pelliccia').add('A', lambda p: smin(ell(mx(p), (.17, 1.45, -.02), (.12, .058, .10), rot('z', -22)), tor(p, (0, 1.465, -.03), .10, .032, 1, (1.1, 1)), .03) + .010 * np.sin(p[..., 0] * 105 + 2 * np.sin(p[..., 1] * 60)) * np.sin(p[..., 2] * 105 + p[..., 1] * 60), *SB, .0085, 2000, lambda p: w_auto(p) * .5 + rigid('clavL', 'clavR')(p) * .5)
-P('shoulders_spalline').add('A', lambda p: box(mx(p), (.185, 1.482, -.01), (.062, .010, .042), .008, rot('z', -20)), *SB, .007, 360, clavw).add('GOLD', lambda p: U(*[cap(mx(p), (.243 + .004 * np.cos(z * 60), 1.455, z), (.262, 1.395, z), .007, .006) for z in np.linspace(-.05, .03, 7)], tor(mx(p), (.186, 1.492, -.01), .032, .006, 1, (1.5, 1), rot('z', -20))), *SB, .006, 1000, clavw)
+# ---------- spalle (seguono il braccio) ----------
+clavw = rigid('uarmL', 'uarmR'); SB = ((-.60, 1.16, -.18), (.60, 1.74, .18)); sadd = lambda pc, z, f, h, n: pc.add(z, f, *SB, h, n, clavw, mode='arm')
+sadd(sadd(P('shoulders_placche'), 'A', lambda p: U(abox(p, -.030, -.012, 0, (.052, .094, .096), .016), abox(p, .055, -.010, 0, (.032, .086, .087), .012)), .008, 760), 'C', lambda p: U(abox(p, .022, -.012, 0, (.007, .099, .101), .005), abox(p, .088, -.010, 0, (.006, .090, .091), .005)), .007, 460)
+sadd(sadd(P('shoulders_spuntoni'), 'A', lambda p: abox(p, -.022, -.010, 0, (.058, .092, .094), .016), .008, 460), 'METAL', lambda p: U(*[cap(mx(p), A3(-.070, -.045, z), A3(-.185, -.080, z * 1.25), .026, .002) for z in (-.055, .055)], cap(mx(p), A3(-.030, -.09, 0), A3(-.075, -.215, 0), .028, .002)), .007, 620)
+sadd(sadd(P('shoulders_sfere'), 'A', lambda p: smax(abox(p, -.030, -.010, 0, (.056, .094, .096), .018), -sph(mx(p), A3(-.080, -.040, 0), .066), .004), .007, 700), 'GLOW', lambda p: sph(mx(p), A3(-.072, -.036, 0), .062), .008, 460)
+sadd(P('shoulders_pelliccia'), 'A', lambda p: abox(p, -.025, -.008, 0, (.058, .100, .104), .035) + .009 * np.sin(p[..., 0] * 105 + 2 * np.sin(p[..., 1] * 60)) * np.sin(p[..., 2] * 95 + p[..., 1] * 60), .008, 1400)
+sadd(sadd(P('shoulders_spalline'), 'A', lambda p: abox(p, -.074, -.006, 0, (.012, .086, .074), .006), .007, 300), 'GOLD', lambda p: U(*[abox(p, -.030, -AW - .018, z, (.042, .010, .009), .005) for z in np.linspace(-.060, .060, 5)], abox(p, -.074, -AW - .012, 0, (.015, .012, .076), .005)), .006, 900)
 
 # ---------- schiena ----------
 BK = ((-.26, .86, -.42), (.26, 1.60, -.04)); cw = rigid('chest')
@@ -426,17 +386,50 @@ P('tail_robot').add('A', lambda p: U(*[box(p, (0, .955 - .20 * t + .22 * t * t *
 
 # ---------- costruzione ----------
 def region(v):
-    q = mx(v); y = q[:, 1]; s = arm_s(q); W = w_auto(v); a = W[:, [6, 7, 8, 10, 11, 12]].sum(1)
-    r = np.where(y > 1.47, 0, np.where(y > 1.12, 1, 2)); r = np.where(y < .93, 6, r); r = np.where(y < .53, 7, r); r = np.where(y < .125, 8, r)
-    r = np.where(a > .5, 3, r); r = np.where((a > .5) & (s > .27), 4, r); return np.where((a > .5) & (s > .515), 5, r)
+    q = mx(v); y = q[:, 1]; s = arm_s(q); a = q[:, 0] > ARMX
+    r = np.where(y > 1.50, 0, 1); r = np.where((v[:, 1] > 1.43) & (np.abs(v[:, 0]) < .064) & (np.abs(v[:, 2]) < .068), 0, r); r = np.where(y < .908, 6, r); r = np.where(y < .50, 7, r); r = np.where(y < .1155, 8, r)
+    return np.where(a, np.where(s > WL, 5, np.where(s > UA, 4, 3)), r)
+HEADBOX = ((-.24, 1.40, -.30), (.24, 2.14, .24))
+def flatn(v, t):
+    """normali pesate sull'area: le facce dei blocchi restano piatte, si arrotonda solo lo smusso"""
+    e = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); u = e / np.maximum(length(e), 1e-12)[:, None]; n = np.zeros_like(v); first = np.zeros_like(v); big = np.zeros(len(v)); a = length(e)
+    for k in range(3): o = np.argsort(a); first[t[o, k]] = np.where((a[o] > big[t[o, k]])[:, None], u[o], first[t[o, k]]); big[t[o, k]] = np.maximum(a[o], big[t[o, k]])
+    for k in range(3): ok = (u * first[t[:, k]]).sum(1) > .55; np.add.at(n, t[ok, k], e[ok])
+    return n / np.maximum(length(n), 1e-12)[:, None]
+_sculpt = sculpt
+def sculpt(f, lo, hi, h, tr): return _sculpt(f, tuple(a - h * k for a, k in zip(lo, (.37, .23, .41))), hi, h, tr)      # griglia sfasata: le facce piatte non cadono mai sui nodi
+def mirror(v, n, t): k = V(-1, 1, 1); return v * k, n * k, t[:, ::-1]
+def pieces(prt):
+    """[(v, n, t, w)] per un pezzo scolpito"""
+    _, z, f, lo, hi, h, tr, w, mode = prt; W = lambda side: (lambda p: w_auto(p, side=side)) if w is w_auto else w
+    if mode is None: v, n, t = sculpt(f, lo, hi, h, tr); n = n if (lo, hi) == HEADBOX else flatn(v, t); return [(v, n, t, w)]
+    out = []; near = (lambda p: trunk(p) - arms(p)) if mode == 'both' else (lambda p: -np.ones(p.shape[:-1])); probe = np.stack(np.meshgrid(*[np.linspace(a, b, k) for a, b, k in zip(lo, hi, (121, 61, 41))], indexing='ij'), -1).reshape(-1, 3); ins = probe[f(probe) < h * .4]; isarm = near(ins) > 0 if mode == 'both' else np.full(len(ins), mode != 'trunk'); na = isarm.sum() * 1.7; nt = (~isarm).sum()
+    if mode in ('both', 'trunk') and nt:
+        v, n, t = sculpt(lambda p: I(f(p), near(p)), (max(lo[0], -.34), lo[1], lo[2]), (min(hi[0], .34), hi[1], hi[2]), h, max(60, tr * nt / (na + nt) if mode == 'both' else tr)); out.append((v, flatn(v, t), t, W('trunk')))
+    if mode in ('both', 'arm', 'legs') and na:
+        g_ = lambda p: I(f(p), .0006 - p[..., 0], -near(p) if mode == 'both' else -1.); k = max(40, (tr * na / (na + nt) if mode == 'both' else tr) / 2); ins = ins[isarm & (ins[:, 0] > 0)]
+        if w is not w_auto: segs = [(None, None, w)]
+        elif mode == 'legs': c = lambda p: -p[..., 1]; segs = [(-1.2, -.903, rigid('hips')), (-.907, -.485, rigid('ulegL', 'ulegR')), (-.515, -.108, rigid('llegL', 'llegR')), (-.122, .1, rigid('footL', 'footR'))]
+        else: c = lambda p: arm_s(p); segs = [(-.4, UA + .016, rigid('uarmL', 'uarmR')), (UA - .016, WL + .004, rigid('farmL', 'farmR')), (WL + .004, 1., rigid('handL', 'handR'))]
+        for a, b, ww_ in segs:      # un blocco per ogni osso, con un filo di sovrapposizione alle giunture
+            sh = 1.
+            if a is None: e_ = g_
+            else:
+                ci = c(ins); sh = ((ci > a) & (ci < b)).mean() if len(ins) else 0
+                if not ((ci > a + .012) & (ci < b - .012)).any(): continue
+                e_ = lambda p, a=a, b=b: smax(g_(p), U(-np.minimum(c(p) - a, b - c(p))), .010)
+            kk = max(70, k * (.25 + .75 * sh))
+            if mode == 'legs': v, n, t = sculpt(e_, (-.02, lo[1], lo[2]), hi, h, kk)
+            else: v, n, t = sculpt(lambda u: e_(SH + u @ RF.T), (-.24, -.28, lo[2]), (.70, .22, hi[2]), h, kk); v = SH + v @ RF.T; t = t[:, ::-1]      # griglia allineata al braccio
+            v[:, 0] = np.maximum(v[:, 0], .0002); n = flatn(v, t); out += [(v, n, t, ww_), (*mirror(v, n, t), ww_)]
+    return out
 def build(pc):
     vs, ns, ts, zs, ws = [], [], [], [], []; b = 0
     for prt in pc.parts:
         try:
-            if prt[0] == 'sdf': _, z, f, lo, hi, h, tr, w = prt; v, n, t = sculpt(f, lo, hi, h, tr)
-            else: _, z, v, n, t, w = prt
+            z = prt[1]; L = pieces(prt) if prt[0] == 'sdf' else [prt[2:]]
         except Exception as e: print('!!', pc.name, prt[1], e); continue
-        vs.append(v); ns.append(n); ts.append(t + b); zs.append(np.full(len(v), Z[z])); ws.append(w(v)); b += len(v)
+        for v, n, t, w in L: vs.append(v); ns.append(n); ts.append(t + b); zs.append(np.full(len(v), Z[z])); ws.append(w(v)); b += len(v)
     return dict(v=np.concatenate(vs), n=np.concatenate(ns), t=np.concatenate(ts), z=np.concatenate(zs), w=np.concatenate(ws))
 if __name__ == '__main__':
     t0 = time.time(); base = build(PIECES['body']); hb = build(PIECES['head_umano']); bt = [bvh(base['v'], base['t']), bvh(hb['v'], hb['t'])]
@@ -452,7 +445,7 @@ if __name__ == '__main__':
         A = ao(g['v'], g['n'], occ); W = g['w']; o = np.argsort(-W, 1)[:, :4]; wt = np.take_along_axis(W, o, 1); wt /= np.maximum(wt.sum(1, keepdims=True), 1e-6)
         wi = np.round(wt * 255).astype(int); wi[:, 0] += 255 - wi.sum(1)
         n = len(g['v']); assert n < 65535
-        e = dict(n=n, i=len(g['t']) * 3, pos=put(np.round(g['v'] * 16000).astype('<i2')), nor=put(np.round(g['n'] * 127).astype('i1')), zone=put(g['z'].astype('u1')), ao=put(np.clip(A * 255, 0, 255).astype('u1')),
+        e = dict(n=n, i=len(g['t']) * 3, pos=put(np.round(g['v'] * 16000).astype('<i2')), nor=put(np.round(g['n'] * 127).astype('i1')), zone=put(g['z'].astype('u1')), ao=put(np.clip((.42 + .58 * A) * 255, 0, 255).astype('u1')),
                  jo=put(o.astype('u1')), we=put(wi.astype('u1')), idx=put(g['t'].astype('<u2')))
         if name == 'body': e['reg'] = put(region(g['v']).astype('u1'))
         e.update(pc.meta); head['pieces'][name] = e; tot += len(g['t']); print(f"{name}: {n} v {len(g['t'])} t  [{time.time() - t0:.0f}s]", flush=True)
