@@ -1,7 +1,7 @@
 // Menu: casa, personaggio, arsenale, mercato, impostazioni.
 import { h, icon, num, coins } from './dom.js'; import { table } from './hud.js';
 import { WEAPONS, SLOT_NAMES, RARITY, ATTACH, canAttach, statsOf, SKINS, COSMETICS, BODY, FACE, KILLFX, AURAS, EMOTE_LIST, TITLES, SKINTONES, SWATCH, defaultLook, randomLook, DIFF } from './data.js';
-import { FINISH, PATTERNS, PAINTS } from './look.js'; import * as St from './store.js'; import { S, save } from './store.js'; import { play } from './audio.js';
+import { FINISH, PATTERNS, PAINTS } from './look.js'; import * as St from './store.js'; import { S, save } from './store.js'; import { play } from './audio.js'; import * as Install from './install.js';
 const $ = s => document.querySelector(s), title = l => TITLES.filter(t => t[0] <= l).pop()[1], clone = o => JSON.parse(JSON.stringify(o)), HEX = /^#[0-9a-f]{6}$/i;
 const MAPN = { borgo: ['Borgo di Natale', 'Neve, mercatini, tetti ghiacciati'], porto: ['Porto Vecchio', 'Container, gru e tramonto'] };
 /** ricostruisce un aspetto valido partendo da dati non fidati (codice condiviso) */
@@ -14,7 +14,7 @@ export function cleanLook(o) {
 const priceOf = (cat, id) => (cat === 'killfx' ? KILLFX : cat === 'aura' ? AURAS : cat === 'emote' ? EMOTE_LIST : COSMETICS[cat].o).find(x => x[0] === id)?.[2] || 0;
 const CATS = [['corpo', 'Corpo'], ['volto', 'Volto'], ['hair', 'Capelli'], ['hat', 'Copricapo'], ['face', 'Maschera'], ['torso', 'Busto'], ['legs', 'Gambe'], ['shoes', 'Scarpe'], ['gloves', 'Mani'], ['shoulders', 'Spalle'], ['back', 'Schiena'], ['tail', 'Coda'], ['effetti', 'Effetti'], ['salvati', 'Look salvati']];
 export class UI {
-  constructor(app) { this.app = app; this.r = $('#ui'); this.scr = ''; this.cat = 'torso'; this.sub = 'head'; this.w = 0; this.sel = null; this.mk = 'negozio'; }
+  constructor(app) { this.app = app; this.r = $('#ui'); this.scr = ''; this.cat = 'torso'; this.sub = 'head'; this.w = 0; this.sel = null; this.mk = 'negozio'; Install.watch(() => { if (this.scr === 'home' && !this.r.querySelector('.dlgw')) this.home(); }); }
   off() { return { char: .22, arma: .24, result: .22, home: -.05 }[this.scr] || 0; }
   show(name, ...c) { this.scr = name; this.r.className = 's-' + name; this.r.replaceChildren(...c); this.r.hidden = false; }
   hide() { this.scr = ''; this.r.hidden = true; this.r.replaceChildren(); this.app.thumbs.clear(); }
@@ -32,8 +32,18 @@ export class UI {
   home() {
     const a = this.app, st = a.stage; st.weapon(null); st.focus(''); st.look(); st.hold(); const l = St.level(), nav = (i, t, f, d) => h('button.nav', { onclick: () => { play('ui'); f(); } }, icon(i), h('span', t), d); this.dt = h('u.dot'); const D = DIFF[S.opt.diff];
     this.show('home', h('div.hl', h('div.logo', 'BARUFFA'), nav('user', 'Personaggio', () => this.char()), nav('gun', 'Arsenale', () => this.arms()), nav('shop', 'Mercato', () => this.market(), this.dt), nav('gear', 'Impostazioni', () => this.settings())),
-      h('div.ht', h('button.me', { onclick: () => this.rename() }, h('b', S.name), h('span', `Liv. ${l.l} · ${title(l.l)}`), h('i.xp', h('u', { style: { transform: `scaleX(${l.cur / l.need})` } }))), h('div.cn', coins(S.coins))),
+      h('div.ht', h('button.me', { onclick: () => this.rename() }, h('b', S.name), h('span', `Liv. ${l.l} · ${title(l.l)}`), h('i.xp', h('u', { style: { transform: `scaleX(${l.cur / l.need})` } }))), h('div.cn', coins(S.coins)), Install.available() ? this.btn('red.inst', 'Installa', () => this.install()) : null),
       h('div.hr', h('button.mapc.m-' + S.opt.map, { onclick: () => { play('ui'); this.match(); } }, h('b', MAPN[S.opt.map][0]), h('span', `Tutti contro tutti · ${S.opt.bots} bot · ${D.n}`), h('em', 'Cambia')), h('button.playb', { onclick: () => { play('buy'); a.play(); } }, 'GIOCA'))); this.dot();
+  }
+  install() { Install.native().then(ok => { if (!ok) this.howInstall(); }); }
+  howInstall() {
+    const steps = Install.ios() ? ['Apri il gioco in Safari.', 'Tocca il pulsante Condividi (il quadrato con la freccia in su).', 'Scegli “Aggiungi alla schermata Home” e conferma.'] : ['Apri il gioco in Chrome.', 'Tocca il menu ⋮ in alto a destra.', 'Scegli “Installa app” o “Aggiungi a schermata Home”.'];
+    const d = this.dialog(h('h2', 'Come installare'), h('ol.steps', steps.map(t => h('li', t))), h('div.row', this.btn('red', 'Ho capito', () => d.remove())));
+  }
+  /** proposta al primo avvio */
+  offerInstall() {
+    if (S.askedInstall || !Install.available()) return; S.askedInstall = true; save();
+    const d = this.dialog(h('h2', 'Installa BARUFFA'), h('p', 'Mettila sulla schermata Home: si apre a tutto schermo, come un’app.'), h('div.row', this.btn('', 'Più tardi', () => d.remove(), 'back'), this.btn('red', 'Installa', () => { d.remove(); this.install(); })));
   }
   rename() { let i; const go = () => { const v = i.value.trim().slice(0, 14); if (v) { S.name = v; save(); } this.home(); }; this.dialog(h('h2', 'Come ti chiami?'), i = h('input.txt', { maxlength: 14, value: S.name, onkeydown: e => { if (e.key === 'Enter') go(); } }), h('div.stats', [['Stesi', S.stats.k], ['Partite', S.stats.games], ['Vittorie', S.stats.win], ['Serie migliore', S.stats.best]].map(([k, v]) => h('div', h('b', num(v)), h('span', k)))), h('div.row', this.btn('red', 'Salva', go))); }
   seg(o, cur, f) { const e = h('div.seg', o.map(([k, n]) => h('button' + (k === cur ? '.on' : ''), { onclick: x => { play('ui'); [...e.children].forEach(c => c.classList.toggle('on', c === x.currentTarget)); f(k); } }, n))); return e; }
@@ -103,7 +113,11 @@ export class UI {
     const s = S.set, ch = () => { save(); this.app.applyAudio(); this.app.size(); }, tg = (k, n, d) => h('label.tg', h('span', n, d ? h('small', d) : null), h('input', { type: 'checkbox', checked: s[k], onchange: e => { play('ui'); s[k] = e.target.checked; ch(); } })), pc = x => Math.round(x * 100) + '%';
     return [this.sec('Comandi', h('div.sls', this.sl('Sensibilità', s.sens, .3, 2.5, x => { s.sens = x; ch(); }, pc), this.sl('Sensibilità in mira', s.adsSens, .3, 1.5, x => { s.adsSens = x; ch(); }, pc), this.sl('Grandezza pulsanti', s.btn, .8, 1.3, x => { s.btn = x; ch(); }, pc), this.sl('Campo visivo', s.fov, 80, 120, x => { s.fov = x; ch(); }, x => Math.round(x) + '°')), tg('assist', 'Aiuto alla mira', 'Solo con il touch'), tg('autofire', 'Fuoco automatico', 'Spara da solo quando inquadri un nemico'), tg('left', 'Comandi per mancini'), tg('invert', 'Inverti asse verticale'), tg('vib', 'Vibrazione')), this.sec('Audio e video', h('div.sls', this.sl('Effetti', s.vol, 0, 1, x => { s.vol = x; ch(); }, pc), this.sl('Musica', s.music, 0, 1, x => { s.music = x; ch(); }, pc)), h('label.f', h('span', 'Qualità'), this.seg([['auto', 'Auto'], ['bassa', 'Bassa'], ['media', 'Media'], ['alta', 'Alta']], s.quality, k => { s.quality = k; ch(); })), tg('fps', 'Mostra fotogrammi al secondo')), h('p.hint', 'Con tastiera: WASD muovi, mouse mira, Spazio salta, Maiusc scivola, R ricarica, 1-2-3 armi, G utilità, Tab classifica.')];
   }
-  settings() { this.show('set', this.bar('Impostazioni'), h('div.body', ...this.setBody(), this.sec('Salvataggio', h('p.hint', 'Monete, armi e look restano solo su questo dispositivo.'), this.btn('', 'Cancella tutto e ricomincia', () => this.ask('Ricominciare da zero?', 'Perderai monete, armi, look e livello. Non si può annullare.', 'Cancella tutto', () => St.reset()))))); }
+  secret() {
+    let i; const go = () => { const v = i.value.trim().toLowerCase(); if (!v) return; if (v !== 'agatapietro!') { play('no'); return this.toast('Codice non valido', 'no'); } S.coins += 10000; save(true); i.value = ''; play('sell'); this.money(); this.toast(`+${num(10000)} monete`, 'ok'); };
+    return this.sec('Codice segreto', i = h('input.txt', { type: 'text', 'aria-label': 'Codice segreto', autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false', onkeydown: e => { if (e.key === 'Enter') go(); } }), h('div.row', this.btn('', 'Riscatta', go)));
+  }
+  settings() { this.show('set', this.bar('Impostazioni'), h('div.body', ...this.setBody(), this.secret(), this.sec('Salvataggio', h('p.hint', 'Monete, armi e look restano solo su questo dispositivo.'), this.btn('', 'Cancella tutto e ricomincia', () => this.ask('Ricominciare da zero?', 'Perderai monete, armi, look e livello. Non si può annullare.', 'Cancella tutto', () => St.reset()))))); }
   pause() { this.show('pausa', h('div.dlg.wide', h('div.dh', h('h2', 'Pausa'), h('div.row', this.btn('', 'Abbandona', () => this.ask('Abbandonare la partita?', 'Non riceverai la ricompensa.', 'Abbandona', () => this.app.menu()), 'back'), this.btn('red', 'Riprendi', () => { this.app.full(); this.app.pause(false); }))), h('div.body', ...this.setBody()))); }
   result(r, G) { this.show('result', h('div.panel.res', h('h1', r.pos === 1 ? 'Hai vinto!' : `${r.pos}° posto`), h('div.gain', h('div', coins(r.coins), h('span', 'monete')), h('div', h('b', '+' + num(r.xp)), h('span', 'esperienza')), r.lvl ? h('div.lv', h('b', 'Livello ' + r.l1.l), h('span', `premio ${num(r.lvl)} monete`)) : null), h('div.body', table(r.rank)), h('div.row', this.btn('', 'Menu', () => this.app.menu(), 'back'), this.btn('red', 'Rigioca', () => this.app.play())))); }
 }

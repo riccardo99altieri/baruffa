@@ -8,6 +8,7 @@ Sparatutto in prima persona per telefono, in HTML: tutti contro tutti contro i b
 - 24 armi con accessori, rarità e livree; compri dal mercante, tratti sugli annunci, metti in vendita le tue
 - 115 pezzi per il personaggio, 21 proporzioni del corpo, 8 del volto, 18 fantasie, 7 finiture
 - Comandi touch oppure tastiera e mouse
+- Installabile sul telefono dal pulsante “Installa”
 
 Le monete sono solo di gioco. I progressi restano nel browser del dispositivo.
 
