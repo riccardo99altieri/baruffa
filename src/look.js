@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 export const time = { value: 0 };
 export const FINISH = { opaco: ['Opaco', .82, 0, 0], lucido: ['Lucido', .22, 0, 0], metallo: ['Metallo', .30, .95, 0], cromo: ['Cromo', .06, 1, 0], velluto: ['Velluto', 1, 0, 0, 200], neon: ['Neon', .6, 0, .85], iride: ['Iridescente', .2, .35, 0, 100] };
-export const PATTERNS = ['Tinta unita', 'Mimetico', 'Righe', 'Diagonali', 'Scacchi', 'Pois', 'Esagoni', 'Tigre', 'Leopardo', 'Digitale', 'Galassia', 'Fiocchi', 'Sfumato', 'Fiamme', 'Tartan', 'Circuiti', 'Lava', 'Onde'];
+export const PATTERNS = ['Tinta unita', 'Mimetico', 'Righe', 'Diagonali', 'Scacchi', 'Pois', 'Esagoni', 'Tigre', 'Leopardo', 'Digitale', 'Galassia', 'Fiocchi', 'Sfumato', 'Fiamme', 'Tartan', 'Circuiti', 'Lava', 'Onde', 'Scaglie', 'Cristallo'];
 export const PAINTS = ['Nessuno', 'Guerriero', 'Mezza faccia', 'Banda', 'Stelle', 'Lacrime', 'Clown', 'Tricolore', 'Graffi', 'Lentiggini'];
 const GLSL = `
 varying vec3 vBind; varying vec4 vAux; varying vec3 vCol2; uniform float uTime, uPS, uFlash, uIce, uGone; uniform vec3 uTint, uFlashC;
@@ -29,7 +29,9 @@ vec4 pat(float id, vec3 p, vec3 c, vec3 d, inout float em){
   else if(id<14.5){ vec2 a=abs(fract(u*5.)-.5),b=abs(fract(u*5.+.5)-.5); float s=aa(a.x-.16)*.5+aa(a.y-.16)*.5; vec3 k=mix(c,d,s*.8); k=mix(k,vec3(.95),max(aa(b.x-.03),aa(b.y-.03))*.7); return vec4(k,1.); }
   else if(id<15.5){ vec2 g=u*13.,i=floor(g); g=fract(g); float r=h31(i.xyx+5.); float l=r<.4?abs(g.x-.5):r<.75?abs(g.y-.5):min(abs(g.x-.5)+step(.5,g.y)*9.,abs(g.y-.5)+step(g.x,.5)*9.); m=max(aa(l-.06),aa(length(g-.5)-.15)*step(.7,r)); em=max(em,m*(.5+.5*sin(uTime*2.+i.x+i.y))); }
   else if(id<16.5){ float a=n3(q*7.+vec3(0.,uTime*.06,0.))+.5*n3(q*15.); m=smoothstep(.10,.0,abs(a-.75)); em=max(em,m*1.6); }
-  else m=aa(abs(fract(q.y*8.+sin(u.x*26.)*.18)-.5)-.24);
+  else if(id<17.5) m=aa(abs(fract(q.y*8.+sin(u.x*26.)*.18)-.5)-.24);
+  else if(id<18.5){ vec2 v=vec2(q.z+q.x*.7,q.y*1.15)*17.; float r=floor(v.y),t=v.y-r,o=mod(r,2.)*.5; float x=abs(fract(v.x+o)-.5)*2.,l=length(vec2(x,t)); m=l<1.?smoothstep(.45,1.,l):.30+.5*(1.-x); return vec4(mix(c*1.1,d,m),1.); }
+  else { vec3 v=q*vec3(9.,9.,6.),i=floor(v),k=i; float a=9.,b=9.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){ vec3 g=i+vec3(x,y,z); float l=length(g+vec3(h31(g),h31(g+31.),h31(g+57.))-v); if(l<a){ b=a; a=l; k=g; } else b=min(b,l); } float r=h31(k+9.); return vec4(mix(c,d,r*.85)*(.62+.75*h31(k+4.))+smoothstep(.07,.0,b-a)*.22,1.); }
   return vec4(d,m);
 }
 float paint(float id, vec3 p){
@@ -71,6 +73,9 @@ export function zoneStyle(zone, st, ch) {
   switch (zone) {
     case 'A': return [lin(st.a), f[1], f[2], f[3], w, lin(st.p || st.b)];
     case 'B': return [lin(st.b), f[1], f[2], f[3], f[4] || 0]; case 'C': return [lin(st.c), Math.min(f[1], .5), Math.max(f[2], .2), 0, 0];
+    case 'D': { const x = lin(st.a), y = lin(st.b); return [x.map((v, i) => v * .28 + y[i] * .35), f[1], f[2], 0, f[4] || 0]; }
+    case 'GEM': { const x = lin(st.g || '#5ff2ff'); return [x.map((v, i) => v * .85 + lin(st.a)[i] * .15), .08, .15, .42, 100]; }
+    case 'ORN': return [lin(st.c), .24, .75, .06, 0];
     case 'GLOW': return [lin(st.g || '#5ff2ff'), .4, 0, 1.6, 0];
     case 'SKIN': return [lin(ch.skin), ...skinFin(ch), lin(ch.paintCol || '#c22')]; case 'SKIN2': return [lin(ch.skin2 || '#f0e2d0'), .75, 0, 0, 0];
     case 'HAIR': { const h = FINISH[ch.hairFin] || FINISH.opaco; return [lin(ch.hair), Math.min(h[1], .62), h[2], h[3], (h[4] || 0) + (ch.hairPat || 0), lin(ch.hair2 || ch.hair)]; }

@@ -1,12 +1,12 @@
 // Salvataggio locale, economia e mercato delle armi (simulato).
-import { WEAPONS, RARITY, ATTACH, factorySkin, defaultLook, BOT_NAMES } from './data.js';
+import { WEAPONS, RARITY, ATTACH, factorySkin, sigSkin, isFactory, defaultLook, BOT_NAMES } from './data.js';
 const KEY = 'baruffa-v1', now = () => Date.now(); let uid = 0;
-export const mk = (w, q = 0, r = Math.random) => ({ u: now().toString(36) + (uid++).toString(36) + Math.floor(Math.random() * 1e6).toString(36), w, q, roll: Math.round((r() * .06 - .02) * 1000) / 1000, skin: factorySkin(q, r), att: {}, k: 0 });
+export const mk = (w, q = 0, r = Math.random) => ({ u: now().toString(36) + (uid++).toString(36) + Math.floor(Math.random() * 1e6).toString(36), w, q, roll: Math.round((r() * .06 - .02) * 1000) / 1000, skin: factorySkin(w, q, r), att: {}, k: 0 });
 function fresh() {
-  const inv = ['falco', 'spillo', 'pugnale', 'granata'].map(w => mk(w)); inv.forEach(i => { i.roll = 0; });
-  return { v: 1, name: 'Giocatore', coins: 1500, xp: 0, inv, load: inv.map(i => i.u), look: { ...defaultLook(), hairCol: '#3b2417' }, presets: [null, null, null, null, null, null], owned: [], att: [], sales: [], impact: {}, bought: [], stats: { k: 0, d: 0, win: 0, games: 0, best: 0, earn: 0 }, set: { sens: 1, adsSens: .7, assist: true, autofire: false, vol: .8, music: .5, quality: 'auto', btn: 1, left: false, fps: false, invert: false, fov: 100, vib: true }, opt: { map: 'borgo', diff: 'normale', bots: 7, time: 5, goal: 20 }, day: '' };
+  const inv = ['falco', 'spillo', 'pugnale', 'granata'].map(w => mk(w)); inv.forEach(i => { i.roll = 0; i.skin = sigSkin(i.w); });
+  return { v: 1, art: 2, name: 'Giocatore', coins: 1500, xp: 0, inv, load: inv.map(i => i.u), look: { ...defaultLook(), hairCol: '#3b2417' }, presets: [null, null, null, null, null, null], owned: [], att: [], sales: [], impact: {}, bought: [], stats: { k: 0, d: 0, win: 0, games: 0, best: 0, earn: 0 }, set: { sens: 1, adsSens: .7, assist: true, autofire: false, vol: .8, music: .5, quality: 'auto', btn: 1, left: false, fps: false, invert: false, fov: 100, vib: true }, opt: { map: 'borgo', diff: 'normale', bots: 7, time: 5, goal: 20 }, day: '' };
 }
-export let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch { } if (!S || S.v !== 1) S = fresh(); else { const f = fresh(); for (const k in f) if (S[k] === undefined) S[k] = f[k]; S.set = { ...f.set, ...S.set }; S.opt = { ...f.opt, ...S.opt }; S.look = { ...f.look, ...S.look, style: { ...f.look.style, ...S.look.style } }; }
+export let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch { } if (!S || S.v !== 1) S = fresh(); else { const f = fresh(); if (!S.art) for (const i of S.inv) if (isFactory(i.skin)) i.skin = sigSkin(i.w); /* modelli nuovi: le livree di fabbrica diventano le originali, quelle su misura restano */ for (const k in f) if (S[k] === undefined) S[k] = f[k]; S.set = { ...f.set, ...S.set }; S.opt = { ...f.opt, ...S.opt }; S.look = { ...f.look, ...S.look, style: { ...f.look.style, ...S.look.style } }; }
 let tm; export const save = (nowait) => { clearTimeout(tm); const f = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } }; nowait ? f() : tm = setTimeout(f, 250); };
 export const reset = () => { clearTimeout(tm); localStorage.removeItem(KEY); location.reload(); };
 export const item = u => S.inv.find(i => i.u === u); export const loadout = () => S.load.map((u, s) => item(u) || S.inv.find(i => WEAPONS[i.w].slot === s));
@@ -22,7 +22,7 @@ const bump = (w, d) => { const i = S.impact[w], c = i ? i[0] * Math.exp(-(now() 
 export const attValue = i => Object.entries(i.att || {}).reduce((s, [k, v]) => s + (v ? ATTACH[k].o[v][1] * .4 : 0), 0);
 export const value = (i, t) => Math.round((WEAPONS[i.w].price * RARITY[i.q].m * (1 + (i.roll || 0) * 4) + attValue(i) + Math.min(300, (i.k || 0) * 2)) * index(i.w, t) / 5) * 5;
 export const dealerPrice = w => Math.round(WEAPONS[w].price * index(w) / 5) * 5;
-export function buyNew(w) { const p = dealerPrice(w); if (!pay(p)) return null; const i = mk(w, 0); S.inv.push(i); bump(w, .03); save(); return i; }
+export function buyNew(w) { const p = dealerPrice(w); if (!pay(p)) return null; const i = mk(w, 0); i.skin = sigSkin(w); S.inv.push(i); bump(w, .03); save(); return i; }
 export const canPart = i => S.inv.filter(x => WEAPONS[x.w].slot === WEAPONS[i.w].slot).length > 1;
 function drop(i) { S.inv = S.inv.filter(x => x.u !== i.u); const s = WEAPONS[i.w].slot; if (S.load[s] === i.u) S.load[s] = S.inv.find(x => WEAPONS[x.w].slot === s)?.u; }
 export const quickPrice = i => Math.round(value(i) * .7 / 5) * 5;

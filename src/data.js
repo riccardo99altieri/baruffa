@@ -47,7 +47,18 @@ export const SKINS = [ // livree di fabbrica
   { n: 'Artico', a: '#e8eef2', b: '#5b7486', c: '#2f8fc4', g: '#9be8ff', p: '#8fb4c9', pat: 11, fin: 'lucido' }, { n: 'Tigrata', a: '#ef8b2c', b: '#1c1a18', c: '#f7f0df', g: '#ffe08a', p: '#17120d', pat: 7, fin: 'lucido' }, { n: 'Oceano', a: '#1c6f8c', b: '#0e2c3a', c: '#f2c14e', g: '#5ff2ff', p: '#5fc9c0', pat: 17, fin: 'metallo' }, { n: 'Circuito', a: '#1a1f2b', b: '#0d0f14', c: '#43e08c', g: '#43e08c', p: '#43e08c', pat: 15, fin: 'opaco' }, { n: 'Leopardo', a: '#e2b45c', b: '#3a2415', c: '#2a1a10', g: '#ffcf70', p: '#8a5524', pat: 8, fin: 'velluto' },
   { n: 'Oro zecchino', a: '#f0b63e', b: '#3a2a12', c: '#fff1c4', g: '#fff1a8', p: '#c98a1e', pat: 0, fin: 'metallo' }, { n: 'Magma', a: '#1b1412', b: '#0f0b0a', c: '#ff6a2b', g: '#ff8a3c', p: '#ff5a1f', pat: 16, fin: 'opaco' }, { n: 'Nebulosa', a: '#5a2ea6', b: '#150f2a', c: '#ff7ad1', g: '#b48bff', p: '#38d6ff', pat: 10, fin: 'lucido' }, { n: 'Aurora', a: '#3fd6a8', b: '#122a33', c: '#b48bff', g: '#8dffde', p: '#7a5cff', pat: 12, fin: 'iride' }, { n: 'Drago', a: '#8e1420', b: '#140a0a', c: '#f0b63e', g: '#ff5a1f', p: '#ffb32e', pat: 13, fin: 'cromo' }];
 const SKQ = [[0, 1, 2, 3], [2, 3, 4, 5, 6], [5, 6, 7, 8], [9, 10, 11], [11, 12, 13]];
-export const factorySkin = (q, r = Math.random) => { const l = SKQ[q]; const { n, ...s } = SKINS[l[Math.floor(r() * l.length)]]; return { ...s, n }; };
+// livrea d'autore: quella con cui l'arma e' stata disegnata
+const K = (a, b, c, g, p = b, pat = 0, fin = 'lucido') => ({ a, b, c, g, p, pat, fin });
+const SIG = {
+  falco: K('#3f4d63', '#1c2028', '#e9eef4', '#43e4ff'), vespa: K('#ffc31a', '#1b191e', '#fff2a8', '#2fe0ff'), spillo: K('#dfe5ec', '#22262e', '#43e4ff', '#43e4ff'), pugnale: K('#2f9be0', '#23272f', '#e9eef4', '#8fe6ff'), padella: K('#3b4048', '#8a4a28', '#c98f3c', '#ffd166'), granata: K('#55813c', '#1f2620', '#ffc53a', '#ff5a3c'), fumogeno: K('#8d99a6', '#262b33', '#ff8a2b', '#ffd166'),
+  tuono: K('#2348c4', '#15182b', '#ffcb2e', '#fff27a'), raffica: K('#f0356f', '#1d1826', '#ffd9e4', '#5ff0ff'), bengala: K('#e8481f', '#2a1512', '#ffc44d', '#ffa52e', '#7a1410', 18), molotov: K('#2f7d4a', '#f1e2c0', '#ffbe2e', '#ff8a2b'), palladineve: K('#dff2ff', '#5fa8d8', '#ffffff', '#86dcff'), medikit: K('#e22a3a', '#f3f4f6', '#c9d2da', '#ff3d4d'), caramella: K('#e0182a', '#fff8f2', '#18a048', '#ffd76a'),
+  tridente: K('#6420d0', '#1b1033', '#ffa6ec', '#ff86f2', '#1c0850', 10), dardo: K('#a4e012', '#15170f', '#d6ff3a', '#e4ff5a', '#25420a', 18), lince: K('#4a6bff', '#242a78', '#ffc4f8', '#7fe0ff', '#d58cff', 19, 'iride'), colosso: K('#6d18cf', '#1a0d2c', '#ffb92a', '#ffe27a'), sceriffo: K('#8f1cff', '#260a4c', '#ff8af6', '#ff52f0', '#ff6bff', 10), scintilla: K('#1f9dbd', '#0f2a3c', '#d2f5ff', '#4ff8ff'),
+  nova: K('#8126f0', '#1b1028', '#ff62e4', '#66e2ff', '#ff5cf0', 10), meteora: K('#a80f1a', '#15111c', '#e6a336', '#ff2f48', '#2a0408', 16), katana: K('#5a35b4', '#17102a', '#d0a4ff', '#ff62f6', '#9f7bff', 19), martello: K('#8a18ee', '#1b1028', '#ff8af0', '#ff4cf2', '#ff6bff', 10)
+};
+export const sigSkin = w => ({ ...SIG[w], n: 'Originale' });
+export const factorySkin = (w, q, r = Math.random) => { const l = SKQ[q], x = r(); if (x < .6) return sigSkin(w); const { n, ...s } = SKINS[l[Math.floor((x - .6) / .4 * l.length)]]; return { ...s, n }; };
+/** vero se la livrea e' una di fabbrica mai ritoccata */
+export const isFactory = s => { const f = s && SKINS.find(x => x.n === s.n); return !!f && Object.keys(f).every(k => f[k] === s[k]); };
 
 // ---- cosmetici: [id, nome, prezzo]
 export const COSMETICS = {
