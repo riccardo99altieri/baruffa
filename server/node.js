@@ -90,7 +90,7 @@ export function start({ port = 8123, data = path.join(ROOT, 'server', 'data', 'd
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  const s = await start({ port: +process.argv[2] || +process.env.PORT || 8123, data: process.env.TITAN CLASH_DATA || undefined });
+  const s = await start({ port: +process.argv[2] || +process.env.PORT || 8123, data: process.env.BARUFFA_DATA || undefined });
   console.log(`TITAN CLASH è in ascolto:\n  http://localhost:${s.port}`);
   for (const list of Object.values(os.networkInterfaces())) for (const a of list) if (a.family === 'IPv4' && !a.internal) console.log(`  http://${a.address}:${s.port}   (dagli altri dispositivi in rete)`);
   for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, () => s.close().then(() => process.exit(0)));

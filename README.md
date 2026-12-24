@@ -31,7 +31,7 @@ Da sapere:
 
 ### Il server
 
-Per giocare online serve un piccolo server: GitHub Pages ospita solo file, quindi **sul sito pubblico l'online non funziona finché il server non è pubblicato**.
+GitHub Pages ospita solo file, quindi il sito pubblico usa un piccolo server a parte, su Cloudflare: `https://baruffa.titanclashnatale.workers.dev` (l'indirizzo è in `src/config.js`).
 
 **In casa, sulla stessa rete Wi-Fi** (non serve installare altro che Node):
 
@@ -41,14 +41,14 @@ node server/node.js           # porta 8123; per cambiarla: node server/node.js 9
 
 Apri l'indirizzo che viene stampato, da computer e telefoni. Gli account sono salvati in `server/data/db.json`.
 
-**Su internet con Cloudflare** (serve un account Cloudflare; si applicano i limiti del piano scelto):
+**Aggiornare il server su Cloudflare** dopo aver cambiato `server/` (si applicano i limiti del piano scelto):
 
 ```
 npx wrangler login
 npx wrangler deploy -c server/wrangler.toml
 ```
 
-Poi scrivi l'indirizzo ottenuto in `src/config.js`, con `wss://` davanti (es. `export const SERVER = 'wss://baruffa.tuo-nome.workers.dev';`), esegui `npm run build` e pubblica `game.js`. Questa versione per Cloudflare (`server/worker.js`) non è ancora stata provata online.
+Per usare un altro account: dopo il deploy scrivi in `src/config.js` l'indirizzo ottenuto, con `wss://` davanti, esegui `npm run build` e pubblica `game.js`. `SERVER` vale per il sito pubblico: il gioco servito da `node server/node.js` usa sempre quel server di casa.
 
 In alternativa `server/node.js` va bene su qualunque hosting Node con HTTPS e disco permanente: in `SERVER` metti `wss://indirizzo/ws`.
 

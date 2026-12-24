@@ -1,4 +1,3 @@
-// Indirizzo del server online. Vuoto = lo stesso da cui è servito il gioco (node server/node.js).
-// Per il sito su GitHub Pages: scrivi qui l'indirizzo del server pubblicato, per esempio
-// 'wss://baruffa.tuo-nome.workers.dev', poi npm run build.
-export const SERVER = '';
+// Server online usato dal sito pubblico (GitHub Pages). Servito da node server/node.js il gioco usa invece quello.
+// Dopo un cambio: npm run build.
+export const SERVER = 'wss://baruffa.titanclashnatale.workers.dev';

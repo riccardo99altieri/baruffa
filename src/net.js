@@ -1,7 +1,8 @@
 // Collegamento al server: account, amici, inviti e stanza. Qui non c'è interfaccia.
 import { SERVER } from './config.js';
 const KEY = 'baruffa-sessione';
-export const serverURL = () => SERVER || (location.protocol === 'file:' || location.hostname.endsWith('.github.io') ? '' : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+/** il sito pubblico usa SERVER; altrove il gioco parla con chi lo ha servito (node server/node.js) */
+export const serverURL = () => location.protocol === 'file:' || location.hostname.endsWith('.github.io') ? SERVER : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
 const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const write = v => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch { } };
 
