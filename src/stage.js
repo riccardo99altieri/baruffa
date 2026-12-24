@@ -1,0 +1,47 @@
+// Palco del menu (personaggio o arma dentro la mappa) e miniature 3D.
+import * as THREE from 'three'; import { Rig } from './character.js'; import { buildWeapon } from './weapon3d.js'; import { toMesh, WEAPONS } from './data.js'; import { S, loadout } from './store.js'; import { lightAt } from './world3d.js'; import { aura } from './game.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t;
+export const STAGE = { borgo: { p: [0, 0, 8], yaw: 0 }, porto: { p: [-20, 3.5, -22.4], yaw: 4.712 } };
+/** inquadratura per categoria: [bersaglio, altezza inquadrata, rotazione] */
+export function frame(slot, r) {
+  const w = n => r.wp[r.id[n]], h = w('head'), hs = r.S?.[r.id.head]?.[0] || 1; switch (slot) {
+    case 'head': case 'ears': case 'eyes': case 'brows': case 'mouth': case 'beard': case 'face': case 'volto': return [V(0, h.y + .10 * hs, h.z), .50 * hs, slot === 'ears' ? .6 : .3];
+    case 'hair': return [V(0, h.y + .11 * hs, h.z), .66 * hs, .55]; case 'hat': return [V(0, h.y + .19 * hs, h.z), .80 * hs, .4];
+    case 'torso': return [V(0, w('chest').y, 0), .92, .35]; case 'shoulders': return [V(0, w('chest').y + .16, 0), .80, .4]; case 'legs': return [V(0, w('hips').y * .56, 0), 1.18, .35]; case 'shoes': return [V(0, .12, .04), .56, .6]; case 'gloves': return [w('handL').clone().add(V(0, -.05, 0)), .42, .7];
+    case 'back': return [V(0, w('chest').y, -.1), 1.5, 2.6]; case 'tail': return [V(0, w('hips').y - .1, -.2), 1.25, 2.4]; default: return [V(0, h.y * .54, 0), h.y * 1.5, .25];
+  }
+}
+export class Stage {
+  constructor(app) { this.app = app; this.root = new THREE.Group(); this.spin = .25; this.ts = .25; this.cT = V(0, .9, 0); this.cS = 2.3; this.slot = ''; this.mode = 'char'; this.off = 0; this.emT = 0; }
+  look(L = S.look) { const m = toMesh(L); if (!this.rig) { this.rig = new Rig(m); this.root.add(this.rig.root); } else this.rig.set(m); this.L = L; }
+  hold(on = true) { if (this.w) { this.rig.root.remove(this.w); this.w.dispose(); this.w = null; } if (on) { this.w = buildWeapon(loadout()[0]); this.rig.root.add(this.w); } }
+  weapon(it) { if (this.g) { this.root.remove(this.gp); this.g.dispose(); this.g = null; } if (!it) { this.mode = 'char'; return; } this.mode = 'gun'; this.g = buildWeapon(it); const b = new THREE.Box3().setFromObject(this.g), c = b.getCenter(V()), s = b.getSize(V()); this.g.position.copy(c).negate(); this.gp = new THREE.Group(); this.gp.add(this.g); this.root.add(this.gp); this.tall = s.y > s.z * 1.6; this.gs = Math.max(this.tall ? s.y : s.z, (this.tall ? s.z : s.y) * 1.6, .3) * .8; if (this.tall) this.g.parent.rotation.order = 'YXZ'; }
+  focus(slot) { this.slot = slot; if (this.rig) { const f = frame(slot, this.rig); this.ts = this.spin + Math.atan2(Math.sin(f[2] - this.spin), Math.cos(f[2] - this.spin)); } }
+  emote(n) { this.em = n; this.emT = 4.5; }
+  update(dt, cam, M, asp) {
+    const st = STAGE[M.id], R = this.rig; this.root.position.set(...st.p); this.root.rotation.y = st.yaw; this.spin = lerp(this.spin, this.ts, 1 - Math.exp(-dt * 9)); this.emT -= dt; R.root.visible = this.mode === 'char'; if (this.gp) this.gp.visible = this.mode === 'gun'; this.tn ||= new THREE.Color(1, 1, 1); if ((this.lt = (this.lt || 0) - dt) < 0) { this.lt = 1; lightAt(M, st.p[0], st.p[1] + 1.2, st.p[2], this.tn); const m = Math.max(this.tn.r, this.tn.g, this.tn.b); this.tn.multiplyScalar((M.night ? 2.1 : 1.9) / m).lerp(new THREE.Color(1.9, 1.75, 1.6), .5); }
+    let T, H; if (this.mode === 'gun') { this.gt = (this.gt || 0) + dt; this.gp.position.y = 1.4 + Math.sin(this.gt * 1.3) * .012; this.gp.rotation.set(0, -Math.PI / 2 + this.spin - .25 + Math.sin(this.gt * .5) * .16, 0); if (this.tall) this.gp.rotation.x = 1.0; this.g.mat.u.uTint.value.copy(this.tn); T = V(0, 1.4, 0); H = this.gs * 1.5; }
+    else { R.root.rotation.y = this.spin; const arms = this.w && this.slot === ''; if (this.w) this.w.visible = arms && this.emT <= 0; const e = this.emT > 0 ? this.em : arms ? null : this.slot ? null : S.look.emote; R.update({ vx: 0, vz: 0, vy: 0, ground: true, menu: true, pitch: 0, raise: 1, emote: e, look: [Math.sin(R.t * .4) * .12, 0], ...(arms && this.emT <= 0 ? { weapon: this.w, W: this.w.W, kick: 0, swing: 0, reload: 0 } : {}) }, dt); R.mat.u.uTint.value.copy(this.tn); if (this.w) this.w.mat.u.uTint.value.copy(this.tn); const f = frame(this.slot, R); T = f[0]; H = f[1] * (this.slot && this.slot !== 'full' ? 1.3 : 1); if (S.look.aura !== 'no' || this.L.aura !== 'no') { if (this.L.aura !== 'no') aura(this.app.fx, this.L.aura, { x: st.p[0], y: st.p[1], z: st.p[2] }, this.L.auraCol, dt); } }
+    const k = 1 - Math.exp(-dt * 7); this.cT.lerp(T, k); this.cS = lerp(this.cS, H, k); this.offC = lerp(this.offC ?? this.off, this.off, k); const fov = 26, d = this.cS / 2 / Math.tan(fov * Math.PI / 360) * 1.08, dir = V(0, .05, 1).applyAxisAngle(V(0, 1, 0), st.yaw).normalize(), c = this.cT.clone().applyAxisAngle(V(0, 1, 0), st.yaw).add(this.root.position); cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.fov = fov; cam.aspect = asp; const W = 1000, HH = 1000 / asp; cam.setViewOffset(W, HH, this.offC * W, 0, W, HH); cam.updateProjectionMatrix(); }
+}
+// ---- miniature
+const LUT = new Uint8Array(256).map((_, i) => { let x = i / 255 * 1.12; x = Math.min(1, x); return Math.round(255 * (x <= .0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - .055)); });
+export class Thumbs {
+  constructor(app) { this.app = app; this.c = new Map(); this.q = []; this.s = new THREE.Scene(); this.s.add(new THREE.HemisphereLight('#ffffff', '#8a7a70', 2.2)); const d = new THREE.DirectionalLight('#fff4e0', 2.6); d.position.set(.8, 1.2, 1); this.s.add(d); this.cam = new THREE.PerspectiveCamera(22, 1, .05, 30); this.rt = [[192, 192], [288, 144]].map(([w, h]) => new THREE.WebGLRenderTarget(w, h, { samples: 4 })); }
+  get(key, job) { const c = document.createElement('canvas'); c.className = 'th'; const o = this.c.get(key); [c.width, c.height] = job.w ? [288, 144] : [192, 192]; if (o) { c.getContext('2d').drawImage(o, 0, 0); return c; } this.q.push({ key, job, c }); return c; }
+  weapon(it, k = '') { return this.get('w' + it.w + JSON.stringify(it.skin) + JSON.stringify(it.att || {}) + k, { w: it }); }
+  piece(L, slot, id) { const c = { ...L, [slot]: id }; if (slot === 'hair' || slot === 'ears') c.hat = 'no'; if (['eyes', 'brows', 'mouth', 'beard', 'head'].includes(slot)) c.face = 'no'; if (slot === 'eyes' || slot === 'mouth' || slot === 'brows' || slot === 'beard') c.head = 'umano'; if (slot === 'torso') { c.shoulders = 'no'; c.back = 'no'; } if (slot === 'hat') c.back = 'no'; return this.get(slot + id + JSON.stringify([c.style[slot], c.skin, c.hairCol, c.head, c.hair, c.torso, c.legs, c.body, slot === 'face' || slot === 'hat' ? c.ears : 0]), { L: c, slot }); }
+  full(L) { return this.get('f' + JSON.stringify(L), { L, slot: 'full' }); }
+  clear() { this.q.length = 0; }
+  tick(ms = 7) {
+    const t0 = performance.now(); while (this.q.length && performance.now() - t0 < ms) {
+      const j = this.q.shift(); if (!j.c.isConnected && this.q.length < 80 && !j.keep) { if (!j.try) { j.try = 1; this.q.push(j); if (this.q.every(x => x.try)) break; } continue; } const o = this.c.get(j.key); if (o) { j.c.getContext('2d').drawImage(o, 0, 0); continue; } this.draw(j); if (this.c.size > 260) this.c.delete(this.c.keys().next().value);
+    }
+  }
+  draw(j) {
+    const R = this.app.renderer, rt = this.rt[j.job.w ? 1 : 0], cam = this.cam; this.s.environment = this.app.M?.env || null; let obj; if (j.job.w) { obj = buildWeapon(j.job.w); this.s.add(obj); let b0 = new THREE.Box3().setFromObject(obj).getSize(V()); if (b0.y > b0.z * 1.6) obj.rotation.x = Math.PI / 2; obj.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(obj), c = b.getCenter(V()), s = b.getSize(V()), H = Math.max(s.y * 1.12, s.z * .56 * 1.02, .12), d = H / 2 / Math.tan(11 * Math.PI / 180) + s.x / 2; cam.position.set(c.x - d * .96, c.y + d * .16, c.z + d * .22); cam.lookAt(c); cam.aspect = 2; }
+    else { this.rig ? this.rig.set(toMesh(j.job.L)) : this.rig = new Rig(toMesh(j.job.L)); obj = this.rig.root; this.s.add(obj); this.rig.update({ vx: 0, vz: 0, ground: true, menu: true, pitch: 0, raise: 1 }, .016); const f = frame(j.job.slot, this.rig), d = f[1] / 2 / Math.tan(11 * Math.PI / 180); obj.rotation.y = f[2]; const t = f[0].applyAxisAngle(V(0, 1, 0), f[2]); cam.position.set(t.x, t.y + d * .08, t.z + d); cam.lookAt(t); cam.aspect = 1; }
+    cam.updateProjectionMatrix(); const pc = R.getClearColor(new THREE.Color()), pa = R.getClearAlpha(); R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(this.s, cam); const w = rt.width, h = rt.height, b = new Uint8Array(w * h * 4); R.readRenderTargetPixels(rt, 0, 0, w, h, b); R.setRenderTarget(null); R.setClearColor(pc, pa); this.s.remove(obj); if (j.job.w) obj.dispose();
+    const x = j.c.getContext('2d'), im = x.createImageData(w, h), o = im.data; for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const s = ((h - 1 - y) * w + i) * 4, t = (y * w + i) * 4, a = b[s + 3]; if (!a) continue; const k = 255 / a; o[t] = LUT[Math.min(255, b[s] * k | 0)]; o[t + 1] = LUT[Math.min(255, b[s + 1] * k | 0)]; o[t + 2] = LUT[Math.min(255, b[s + 2] * k | 0)]; o[t + 3] = a; } x.putImageData(im, 0, 0); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(j.c, 0, 0); this.c.set(j.key, c);
+  }
+}
