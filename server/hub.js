@@ -1,4 +1,4 @@
-// Server di BARUFFA: account, amici, stanze e inoltro della partita.
+// Server di TITAN CLASH: account, amici, stanze e inoltro della partita.
 // Non dipende dalla piattaforma: lo usano node.js (computer di casa) e worker.js (Cloudflare).
 // store: { get(k), put(k, v), delete(k) }, anche asincroni.
 const NAME = /^[A-Za-z0-9_]{3,14}$/, ITERATIONS = 100000, SESSION_MS = 90 * 864e5, MAX_MEMBERS = 10, MAX_FRIENDS = 100, MAX_REQUESTS = 50;

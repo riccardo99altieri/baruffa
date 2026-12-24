@@ -5,7 +5,7 @@ import { Hub } from './hub.js';
 
 export default {
   fetch(request, env) {
-    if (request.headers.get('Upgrade') !== 'websocket') return new Response('BARUFFA: server online attivo\n');
+    if (request.headers.get('Upgrade') !== 'websocket') return new Response('TITAN CLASH: server online attivo\n');
     return env.HUB.get(env.HUB.idFromName('hub')).fetch(request);
   }
 };

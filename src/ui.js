@@ -18,8 +18,8 @@ export class UI {
   off() { return { char: .22, arma: .28, result: .22, home: -.05 }[this.scr] || 0; }
   show(name, ...c) { this.scr = name; this.r.className = 's-' + name; this.r.replaceChildren(...c); this.r.hidden = false; }
   hide() { this.scr = ''; this.r.hidden = true; this.r.replaceChildren(); this.app.thumbs.clear(); }
-  loading(t, p) { if (this.scr !== 'load') this.show('load', h('div.logo', 'BARUFFA'), h('div.lbar', this.lb = h('i')), this.lt = h('p')); if (t) this.lt.textContent = t; this.lb.style.transform = `scaleX(${Math.min(1, p)})`; }
-  fail(t) { this.show('load', h('div.logo', 'BARUFFA'), h('p', t), h('button.btn.red', { onclick: () => location.reload() }, 'Ricarica')); }
+  loading(t, p) { if (this.scr !== 'load') this.show('load', h('div.logo', 'TITAN CLASH'), h('div.lbar', this.lb = h('i')), this.lt = h('p')); if (t) this.lt.textContent = t; this.lb.style.transform = `scaleX(${Math.min(1, p)})`; }
+  fail(t) { this.show('load', h('div.logo', 'TITAN CLASH'), h('p', t), h('button.btn.red', { onclick: () => location.reload() }, 'Ricarica')); }
   btn(c, t, f, s = 'ui') { return h('button.btn' + (c ? '.' + c : ''), { onclick: e => { play(s); f(e); } }, t); }
   bar(t, back = () => this.home()) { return h('header.bar', h('button.ib', { 'aria-label': 'Indietro', onclick: () => { play('back'); back(); } }, icon('back')), h('h1', t), h('span.sp'), this.cn = h('div.cn', coins(S.coins))); }
   money() { this.cn?.replaceChildren(coins(S.coins)); }
@@ -31,7 +31,7 @@ export class UI {
   // ---- casa
   home() {
     const a = this.app, st = a.stage; st.weapon(null); st.focus(''); st.look(); st.hold(); const l = St.level(), nav = (i, t, f, d) => h('button.nav', { onclick: () => { play('ui'); f(); } }, icon(i), h('span', t), d); this.dt = h('u.dot'); const D = DIFF[S.opt.diff];
-    this.show('home', h('div.hl', h('div.logo', 'BARUFFA'), nav('friends', 'Online', () => this.app.online.open(), this.odot = h('u.dot')), nav('user', 'Personaggio', () => this.char()), nav('gun', 'Arsenale', () => this.arms()), nav('shop', 'Mercato', () => this.market(), this.dt), nav('gear', 'Impostazioni', () => this.settings())),
+    this.show('home', h('div.hl', h('div.logo', 'TITAN CLASH'), nav('friends', 'Online', () => this.app.online.open(), this.odot = h('u.dot')), nav('user', 'Personaggio', () => this.char()), nav('gun', 'Arsenale', () => this.arms()), nav('shop', 'Mercato', () => this.market(), this.dt), nav('gear', 'Impostazioni', () => this.settings())),
       h('div.ht', h('button.me', { onclick: () => this.rename() }, h('b', S.name), h('span', `Liv. ${l.l} · ${title(l.l)}`), h('i.xp', h('u', { style: { transform: `scaleX(${l.cur / l.need})` } }))), h('div.cn', coins(S.coins)), Install.available() ? this.btn('red.inst', 'Installa', () => this.install()) : null),
       h('div.hr', h('button.mapc.m-' + S.opt.map, { onclick: () => { play('ui'); this.match(); } }, h('b', MAPN[S.opt.map][0]), h('span', S.opt.mode === 'tutti' ? `Tutti contro tutti · ${S.opt.bots} bot · ${D.n}` : `Squadre ${S.opt.mode} contro ${S.opt.mode} · ${D.n}`), h('em', 'Cambia')), h('button.playb', { onclick: () => { play('buy'); a.play(); } }, 'GIOCA'))); this.dot(); this.onlineDot(); a.online?.sync();
   }
@@ -44,7 +44,7 @@ export class UI {
   /** proposta al primo avvio */
   offerInstall() {
     if (S.askedInstall || !Install.available()) return; S.askedInstall = true; save();
-    const d = this.dialog(h('h2', 'Installa BARUFFA'), h('p', 'Mettila sulla schermata Home: si apre a tutto schermo, come un’app.'), h('div.row', this.btn('', 'Più tardi', () => d.remove(), 'back'), this.btn('red', 'Installa', () => { d.remove(); this.install(); })));
+    const d = this.dialog(h('h2', 'Installa TITAN CLASH'), h('p', 'Mettila sulla schermata Home: si apre a tutto schermo, come un’app.'), h('div.row', this.btn('', 'Più tardi', () => d.remove(), 'back'), this.btn('red', 'Installa', () => { d.remove(); this.install(); })));
   }
   rename() { let i; const go = () => { const v = i.value.trim().slice(0, 14); if (v) { S.name = v; save(); } this.home(); }; this.dialog(h('h2', 'Come ti chiami?'), i = h('input.txt', { maxlength: 14, value: S.name, onkeydown: e => { if (e.key === 'Enter') go(); } }), h('div.stats', [['Stesi', S.stats.k], ['Partite', S.stats.games], ['Vittorie', S.stats.win], ['Serie migliore', S.stats.best]].map(([k, v]) => h('div', h('b', num(v)), h('span', k)))), h('div.row', this.btn('red', 'Salva', go))); }
   seg(o, cur, f) { const e = h('div.seg', o.map(([k, n]) => h('button' + (k === cur ? '.on' : ''), { onclick: x => { play('ui'); [...e.children].forEach(c => c.classList.toggle('on', c === x.currentTarget)); f(k); } }, n))); return e; }

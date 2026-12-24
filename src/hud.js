@@ -26,7 +26,7 @@ export class Hud {
     if (t.me) { this.death.replaceChildren(h('b', by ? 'STESO' : 'AHIA'), by ? h('span', 'da ', h('strong', by.name), w ? ' con ' + w.name : '', ` · gli restano ${Math.max(0, Math.round(by.hp))}`) : h('span', w ? 'Ti sei colpito con ' + w.name : 'Sei caduto'), this.dt = h('em')); this.death.classList.add('on'); }
   }
   toast(s, c = '') { this.ban.replaceChildren(h('b', s)); this.ban.className = 'ban small ' + c; this.re(this.ban); }
-  go() { this.big.textContent = 'BARUFFA!'; this.big.className = 'big'; this.re(this.big, 'last'); }
+  go() { this.big.textContent = 'TITAN CLASH!'; this.big.className = 'big'; this.re(this.big, 'last'); }
   end(p, outcome) { this.big.textContent = outcome ? { win: 'VITTORIA!', lose: 'SCONFITTA', draw: 'PAREGGIO' }[outcome] : p === 1 ? 'HAI VINTO!' : 'FINE'; this.tags.replaceChildren(); this.marks = []; this.big.className = 'big stay'; this.death.classList.remove('on'); }
   board(on) { const G = this.G; if (!G) return; this.tab.classList.toggle('on', on); if (on) this.tab.replaceChildren(table(G.ranking())); }
   update(dt, G, cam) {
