@@ -6,13 +6,13 @@ export class Bot {
   reset() { this.t = null; this.see = 0; this.path = null; this.pi = 0; this.th = R() * .2; this.mem = null; this.ex = this.ey = 0; this.tx = this.ty = 0; this.st = 1; this.stT = 0; this.stuck = 0; this.lx = 0; this.lz = 0; this.goalT = 0; this.wait = 0; this.sw = 0; this.burstT = 0; }
   visible(o) { const f = this.f, g = this.g, dx = o.x - f.x, dz = o.z - f.z, d = Math.hypot(dx, dz); if (d > 60) return 0; const a = Math.abs(ang(Math.atan2(dx, dz) - f.yaw)); if (a > 1.15 && d > 4 && f.lastHurt?.by !== o) return 0; if (g.smoked(f, o)) return 0; const e = { x: f.x, y: f.y + f.eye, z: f.z }; if (g.world.los(e, { x: o.x, y: o.y + o.eye, z: o.z })) return 2; return g.world.los(e, { x: o.x, y: o.y + .9, z: o.z }) ? 1 : 0; }
   pick() {
-    const f = this.f; let b = null, bs = 1e9; for (const o of this.g.fighters) { if (o === f || !o.alive || o.protect > 0) continue; const v = this.visible(o); if (!v) continue; let s = Math.hypot(o.x - f.x, o.z - f.z); if (o === this.t) s *= .65; if (f.lastHurt && f.lastHurt.by === o && this.g.time - f.lastHurt.t < 3) s *= .5; if (o.hp < 60) s *= .8; if (s < bs) { bs = s; b = o; } }
+    const f = this.f; let b = null, bs = 1e9; for (const o of this.g.fighters) { if (!this.g.foe(f, o) || !o.alive || o.protect > 0) continue; const v = this.visible(o); if (!v) continue; let s = Math.hypot(o.x - f.x, o.z - f.z); if (o === this.t) s *= .65; if (f.lastHurt && f.lastHurt.by === o && this.g.time - f.lastHurt.t < 3) s *= .5; if (o.hp < 60) s *= .8; if (s < bs) { bs = s; b = o; } }
     if (b !== this.t) { this.see = 0; if (this.t && !b) this.mem = { x: this.t.x, y: this.t.y, z: this.t.z, t: this.g.time, v: this.t }; this.t = b; if (b) { this.ex = (R() - .5) * 2; this.ey = (R() - .5) * 1.4; } }
   }
   goto(x, y, z) { const n = this.g.nav, f = this.f, p = n.path(n.nearest(f.x, f.y, f.z), n.nearest(x, y, z), .7); if (p) { this.path = p; this.pi = Math.min(1, p.length - 1); } else this.path = null; this.goalT = this.g.time; }
   goal() {
     const f = this.f, g = this.g; if (f.hp < 65) { let b = null, d = 1e9; for (const m of g.medkits) if (m.on) { const q = Math.hypot(m.x - f.x, m.z - f.z) + Math.abs(m.y - f.y) * 3; if (q < d) { d = q; b = m; } } if (b && d < 40) return this.goto(b.x, b.y, b.z); }
-    if (this.mem && g.time - this.mem.t < 6) { const m = this.mem; this.mem = null; return this.goto(m.x, m.y, m.z); } if (R() < .62) { const l = g.fighters.filter(o => o !== f && o.alive); const o = l[Math.floor(R() * l.length)]; if (o) return this.goto(o.x, o.y, o.z); } const s = g.map.spawns[Math.floor(R() * g.map.spawns.length)]; this.goto(...s);
+    if (this.mem && g.time - this.mem.t < 6) { const m = this.mem; this.mem = null; return this.goto(m.x, m.y, m.z); } if (R() < .62) { const l = g.fighters.filter(o => g.foe(f, o) && o.alive); const o = l[Math.floor(R() * l.length)]; if (o) return this.goto(o.x, o.y, o.z); } const s = g.map.spawns[Math.floor(R() * g.map.spawns.length)]; this.goto(...s);
   }
   think() {
     const f = this.f, i = this.i, g = this.g; this.pick(); const t = this.t, w = f.items; if (t) {

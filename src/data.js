@@ -106,4 +106,6 @@ export function randomLook(r = Math.random, owned = null) {
 }
 const PATN = 18;
 export const BOT_NAMES = ['Gigi_Tuono', 'NonnaLaser', 'xXPandoroXx', 'Torrone99', 'IlMaresciallo', 'Zampogna', 'MimmoMira', 'LaBefana', 'CapitanRagù', 'Struffolo', 'BrunoBotta', 'GattoVolante', 'Pistacchia', 'DonCamper', 'ErPiùForte', 'Sbirulino77', 'MissPanettone', 'TizioACaso', 'Cotechino', 'LadyGrimilde', 'Furia_Rosa', 'Bombolone', 'ZioPeppe', 'Scamorza', 'Ghiacciolo', 'KekkoKO', 'Trottola', 'Mandarina', 'SorCesare', 'Pinolo'];
+/** 'tutti' = tutti contro tutti; un numero = squadre di quella grandezza */
+export const MODES = [['tutti', 'Tutti'], [1, '1v1'], [2, '2v2'], [3, '3v3'], [4, '4v4'], [5, '5v5']];
 export const DIFF = { facile: { n: 'Facile', react: .75, err: 5.2, turn: 3.6, burst: .45, m: .7, dmg: .6 }, normale: { n: 'Normale', react: .46, err: 3.1, turn: 5.5, burst: .7, m: 1, dmg: .8 }, difficile: { n: 'Difficile', react: .28, err: 1.9, turn: 8, burst: .9, m: 1.4, dmg: 1 }, incubo: { n: 'Incubo', react: .15, err: 1.0, turn: 12, burst: 1, m: 2, dmg: 1.1 } };
