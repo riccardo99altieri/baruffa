@@ -7,9 +7,9 @@ t0 = time.time(); M = json.load(open(for_args[0])); SPP = int(for_args[1]) if le
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 NIGHT = M['env']['sky'] == 'notte'
 hexc = lambda h: np.array([((int(h[i:i + 2], 16) / 255) ** 2.2) for i in (1, 3, 5)])
-PAL = dict(DARK=(.03, .03, .035), METAL=(.40, .42, .45), TRUNK=(.13, .07, .04), LEAF=(.045, .15, .075), GLASS=(.10, .16, .20), CLOTH=(.80, .76, .66), WHITE=(.86, .90, .96), GOLD=(.75, .48, .10), WOOD=(.36, .20, .10), ROCK=(.26, .26, .29), LEAF2=(.1, .3, .1), A=(.5, .1, .1), B=(.8, .75, .6), C=(.7, .5, .1), GLOW=(1, .7, .35), LRED=(.8, .05, .05), LGREEN=(.05, .6, .15), LBLUE=(.08, .25, .9))
+PAL = dict(DARK=(.03, .03, .035), METAL=(.40, .42, .45), TRUNK=(.13, .07, .04), LEAF=(.045, .15, .075), GLASS=(.10, .16, .20), CLOTH=(.80, .76, .66), WHITE=(.86, .90, .96), GOLD=(.75, .48, .10), WOOD=(.36, .20, .10), ROCK=(.26, .26, .29), LEAF2=(.1, .3, .1), A=(.5, .1, .1), B=(.8, .75, .6), C=(.7, .5, .1), GLOW=(1, .7, .35), LRED=(.8, .05, .05), LGREEN=(.05, .6, .15), LBLUE=(.08, .25, .9), LVIOLA=(.62, .36, 1), ICE=(.55, .74, .95))
 if not NIGHT: PAL['ROCK'] = (.42, .38, .33); PAL['WHITE'] = (.8, .8, .78)
-EM = dict(GLOW=(3.2, 1.9, .85), LRED=(1.6, .12, .08), LGREEN=(.1, 1.1, .25), LBLUE=(.15, .45, 1.8)) if NIGHT else dict(GLOW=(1.6, 1.15, .6))
+EM = dict(GLOW=(3.2, 1.9, .85), LRED=(1.6, .12, .08), LGREEN=(.1, 1.1, .25), LBLUE=(.15, .45, 1.8), LVIOLA=(1.3, .6, 2.2)) if NIGHT else dict(GLOW=(1.6, 1.15, .6))
 # ---- architettura: facce visibili come poligoni piani
 solids = [(np.array(b['a'], float), np.array(b['b'], float), None) for b in M['boxes'] if b['draw']] + [(np.array(r['a'], float), np.array(r['b'], float), r['dir']) for r in M['ramps']]
 lo = np.array([s[0] for s in solids]); hi = np.array([s[1] for s in solids]); isr = np.array([s[2] is not None for s in solids])
@@ -114,6 +114,7 @@ for p in M['props']:
     for k, c in zip('ABC', cl):
         if c.startswith('#'): pal[k] = hexc(c)
     em = dict(EM)
+    if 'asciutto' in cl: pal['WHITE'] = pal[{'lampione': 'DARK', 'bancarella': 'B'}.get(p['t'], 'ROCK')]
     if 'sole' in cl: pal['WHITE'] = pal['B']; pal['ROCK'] = pal['B']; em['GLOW'] = (.5, .32, .16)
     C_ = np.array([pal[k] for k in zn]); E_ = np.array([em.get(k, (0, 0, 0)) for k in zn]); a = math.radians(p['r']); c, s = math.cos(a), math.sin(a); R3 = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
     P_ = (v * p['s']) @ R3.T + V(*p['p'])
@@ -137,7 +138,7 @@ def light(kind, loc, col, e, r, dirv=None):
     if kind == 'SUN': l.angle = r; o.rotation_euler = Vector((dirv[0], -dirv[2], dirv[1])).to_track_quat('Z', 'Y').to_euler()
     else: l.shadow_soft_size = r
 S = M['env']['sun']; light('SUN', (0, 0, 20), S['c'], S['w'], .02 if not NIGHT else .05, S['dir'])
-for l in M['lights']: light('POINT', (l['p'][0], -l['p'][2], l['p'][1] - .25), l['c'], l['w'], l['r'])
+for l in M['lights']: light('POINT', (l['p'][0], -l['p'][2], l['p'][1] - .25), l['c'], l['w'] * M['env'].get('bake', 1), l['r'])
 # ---- bake
 def sel(o): bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
 bk = sc.render.bake; bk.use_pass_direct = True; bk.use_pass_indirect = True; bk.use_pass_color = False; bk.margin = 2; sc.render.bake.target = 'IMAGE_TEXTURES'

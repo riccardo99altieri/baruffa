@@ -1,7 +1,9 @@
 // Palco del menu (personaggio o arma dentro la mappa) e miniature 3D.
 import * as THREE from 'three'; import { Rig } from './character.js'; import { buildWeapon } from './weapon3d.js'; import { toMesh, WEAPONS } from './data.js'; import { S, loadout } from './store.js'; import { lightAt } from './world3d.js'; import { aura } from './game.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t;
-export const STAGE = { borgo: { p: [0, 0, 8], yaw: 0 }, porto: { p: [-20, 3.5, -22.4], yaw: 4.712 } };
+export const STAGE = { borgo: { p: [0, 0, 8], yaw: 0 }, porto: { p: [-20, 3.5, -22.4], yaw: 4.712 },
+  caserma: { p: [-5, 0, -8], yaw: .5 }, rocca: { p: [0, 0, 12.4], yaw: 0 }, serra: { p: [0, .05, 5], yaw: 0 }, villa: { p: [0, .05, 0], yaw: 0 }, fabbrica: { p: [0, 3.2, 0], yaw: 1.571 }, arena: { p: [0, 0, 10], yaw: 0 }, lido: { p: [0, 0, 6], yaw: 0 }
+};
 /** inquadratura per categoria: [bersaglio, altezza inquadrata, rotazione] */
 export function frame(slot, r) {
   const w = n => r.wp[r.id[n]], h = w('head'), hs = r.S?.[r.id.head]?.[0] || 1; switch (slot) {

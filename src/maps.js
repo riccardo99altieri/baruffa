@@ -1,16 +1,21 @@
 // Mappe come dati puri: usate dal gioco (collisioni, navigazione) e da Blender (bake delle luci).
+import { maps2 } from './maps2.js';
 export const MATS = {
   neve: { t: 'neve', s: 5, c: [.93, .96, 1] }, ghiaccio: { t: 'ghiaccio', s: 6, c: [.62, .82, .95] }, lastricato: { t: 'ciottoli', s: 3.2, c: [.62, .60, .62] },
   pietra: { t: 'pietra', s: 3, c: [.66, .64, .66] }, intonaco: { t: 'intonaco', s: 4, c: [.92, .80, .60] }, rosso: { t: 'intonaco', s: 4, c: [.72, .27, .20] }, verde: { t: 'intonaco', s: 4, c: [.36, .55, .45] }, crema: { t: 'intonaco', s: 4, c: [.95, .90, .78] },
   mattoni: { t: 'mattoni', s: 2.4, c: [.74, .36, .27] }, legno: { t: 'legno', s: 2.4, c: [.62, .42, .26] }, legnoscuro: { t: 'legno', s: 2.4, c: [.33, .20, .13] }, tegole: { t: 'tegole', s: 2.6, c: [.70, .30, .22] },
   cemento: { t: 'cemento', s: 5, c: [.74, .71, .66] }, lamiera: { t: 'lamiera', s: 2.4, c: [.60, .66, .68] }, lamierablu: { t: 'lamiera', s: 2.4, c: [.20, .42, .58] }, rosa: { t: 'intonaco', s: 4, c: [.93, .58, .48] }, giallo: { t: 'intonaco', s: 4, c: [.96, .76, .38] }, celeste: { t: 'intonaco', s: 4, c: [.50, .74, .80] },
-  piastrelle: { t: 'piastrelle', s: 2, c: [.86, .78, .66] }, asse: { t: 'legno', s: 2, c: [.78, .62, .44] }
+  piastrelle: { t: 'piastrelle', s: 2, c: [.86, .78, .66] }, asse: { t: 'legno', s: 2, c: [.78, .62, .44] },
+  ocra: { t: 'intonaco', s: 4, c: [.86, .62, .34] }, salvia: { t: 'legno', s: 2.4, c: [.42, .56, .46] }, cotto: { t: 'piastrelle', s: 2, c: [.80, .46, .33] }, muschio: { t: 'neve', s: 3, c: [.30, .46, .26] }, prato: { t: 'neve', s: 4, c: [.47, .65, .30] }, sabbia: { t: 'neve', s: 4, c: [.90, .78, .54] },
+  brina: { t: 'pietra', s: 3, c: [.80, .79, .95] }, lilla: { t: 'intonaco', s: 4, c: [.68, .58, .84] }, rosatetto: { t: 'tegole', s: 2.6, c: [.86, .48, .60] }, pannello: { t: 'cemento', s: 4, c: [.86, .87, .92] }, viola: { t: 'intonaco', s: 4, c: [.48, .31, .66] }, menta: { t: 'piastrelle', s: 2, c: [.66, .86, .78] },
+  acciaio: { t: 'lamiera', s: 2.4, c: [.74, .77, .82] }, arancio: { t: 'intonaco', s: 4, c: [.93, .53, .22] }, panna: { t: 'intonaco', s: 4, c: [.96, .91, .80] }, ciliegia: { t: 'intonaco', s: 4, c: [.76, .20, .24] }, turchese: { t: 'intonaco', s: 4, c: [.20, .60, .64] }, acqua: { t: 'ghiaccio', s: 4, c: [.28, .72, .84] }, tavolato: { t: 'legno', s: 2.6, c: [.72, .54, .38] }
 };
 // ingombro (x, y, z) degli oggetti di scena; h2 = tettoia
 const PROP = {
   abete: [.5, 3, .5], alberone: [1, 9, 1], lampione: [.24, 3.4, .24], panchina: [1.7, .5, .6], botte: [.8, 1, .8], cassa: [1.2, 1.2, 1.2], regalo: [1, .9, 1], pupazzo: [1, 1.7, 1], slitta: [1.8, 1.2, 3.6],
   bancarella: [2.6, 1.05, 1.2], roccia: [1.5, 1.1, 1.4], legnaia: [2.4, 1.2, .9], staccionata: [2.4, 1, .12], camino: [.9, 1.6, .9], tavolo: [2.4, .9, 1], scaffale: [2.6, 2.3, .7], pozzo: [1.9, 1, 1.9],
-  container: [6.1, 2.6, 2.44], bidone: [.62, .92, .62], pallet: [1.2, .5, 1.2], palma: [.4, 4, .4], bitta: [.5, .55, .5], peschereccio: [3.4, 1, 9], cabina: [2, 2.4, 2.2], ombrellone: [.1, 2.2, .1], muletto: [1.3, 1.9, 2.5], vaso: [.7, .8, .7], faro: [4.6, 14, 4.6]
+  container: [6.1, 2.6, 2.44], bidone: [.62, .92, .62], pallet: [1.2, .5, 1.2], palma: [.4, 4, .4], bitta: [.5, .55, .5], peschereccio: [3.4, 1, 9], cabina: [2, 2.4, 2.2], ombrellone: [.1, 2.2, .1], muletto: [1.3, 1.9, 2.5], vaso: [.7, .8, .7], faro: [4.6, 14, 4.6],
+  auto: [1.9, 1.5, 3.8], scrivania: [2, .8, .9], cristallo: [1.5, 2.6, 1.5], fungone: [.8, 2.3, .8], aiuola: [1.5, .8, 1.5], divano: [2.2, .85, .95], letto: [1.8, .7, 2.2], forno: [2.4, 2.4, 1.7], impastatrice: [2.4, 2, 2.4], panettone: [.95, 1, .95], tamburo: [1.3, 1.1, 1.3], balla: [1.7, .9, 1], capanno: [2, 2.7, 2], cabinato: [.9, 1.9, .9], cipresso: [.7, 4.4, .7], conchiglia: [6.4, 4, .8]
 };
 class Builder {
   constructor(id, name, half, env) { Object.assign(this, { id, name, half, env, boxes: [], ramps: [], props: [], lights: [], spawns: [], medkits: [], wires: [] }); }
@@ -19,9 +24,11 @@ class Builder {
   clip(...a) { return this.box(...a, null); }
   ramp(x0, y0, z0, x1, y1, z1, dir, mat, o = {}) { this.ramps.push({ a: [Math.min(x0, x1), y0, Math.min(z0, z1)], b: [Math.max(x0, x1), y1, Math.max(z0, z1)], dir, mat, stairs: !!o.stairs, solid: o.solid !== false }); return this; }
   prop(t, x, y, z, r = 0, s = 1, col = null, solid = true) {
+    if (this.env.weather !== 'neve' && ['lampione', 'pozzo', 'bancarella', 'roccia'].includes(t)) col = [...(col || []), 'asciutto']; // senza neve sopra
     this.props.push({ t, p: [x, y, z], r, s, col }); const d = PROP[t]; if (!d || !solid) return this;
     const q = Math.round(r / 90) % 2, w = (q ? d[2] : d[0]) * s / 2, l = (q ? d[0] : d[2]) * s / 2; this.clip(x - w, y, z - l, x + w, y + d[1] * s, z + l);
     if (t === 'bancarella') { const W = (q ? .75 : 1.45) * s, L = (q ? 1.45 : .75) * s; this.clip(x - W, y + 2.25 * s, z - L, x + W, y + 2.4 * s, z + L); }
+    if (t === 'fungone') this.clip(x - 1.3 * s, y + 2.3 * s, z - 1.3 * s, x + 1.3 * s, y + 2.95 * s, z + 1.3 * s);
     return this;
   }
   light(x, y, z, c = [1, .62, .28], w = 60, r = .15) { this.lights.push({ p: [x, y, z], c, w, r }); return this; }
@@ -156,4 +163,9 @@ function porto() {
   [[-26.5, 3, 5], [-8.6, 2.6, -9], [22, 3.2, 10], [-9, 3.5, -23.4], [-9.6, 2.6, 14], [27, 1.2, -20], [0, 0, 1.6], [-20, 0, 18]].forEach(p => m.medkit(...p));
   return m;
 }
-export const MAPS = { borgo, porto };
+export const MAPS = { borgo, porto, ...maps2(Builder) };
+// nome e descrizione mostrati nei menu
+export const MAPN = {
+  borgo: ['Borgo di Natale', 'Neve, mercatini, tetti ghiacciati'], porto: ['Porto Vecchio', 'Container, gru e tramonto'], caserma: ['Caserma Civetta', 'Uffici, celle e torre dell’orologio'], rocca: ['Rocca Brina', 'Torri, camminamenti e laghi gelati'], serra: ['Serra Zero', 'Laboratori e funghi giganti'],
+  villa: ['Villa Girasole', 'Piscina, balconi e giardino'], fabbrica: ['Fabbrica di Panettoni', 'Forni, nastri e ballatoi'], arena: ['Arena Coriandoli', 'Tendoni, gradinate e podio'], lido: ['Lido Luna', 'Giostra e luci sul mare']
+};

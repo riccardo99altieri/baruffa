@@ -3,10 +3,10 @@ import { h, icon } from './dom.js';
 import { play } from './audio.js';
 import { S, save, loadout } from './store.js';
 import { DIFF, MODES } from './data.js';
+import { MAPN } from './maps.js';
 import { serverURL } from './net.js';
 import { makeBots, profile } from './netplay.js';
 
-const MAPN = { borgo: 'Borgo di Natale', porto: 'Porto Vecchio' };
 const STATUS = { online: 'online', stanza: 'in una stanza', partita: 'in partita', offline: 'non collegato' };
 const modeName = m => (m === 'tutti' ? 'Tutti contro tutti' : `Squadre ${m} contro ${m}`);
 
@@ -114,13 +114,13 @@ export class Online {
       teams ? h('div.teams2', [0, 1].map(t => h('div', h('h4', t ? 'Squadra Rossa' : 'Squadra Blu'), members(L.members.filter(m => m.team === t)),
         me.team !== t && L.state === 'wait' ? this.ui.btn('mini', 'Passa qui', () => this.ask('lobby.team', { team: t })) : null))) : h('div', members(L.members)),
       host && L.state === 'wait' ? h('div.opts',
-        h('div.f', h('span', 'Mappa'), this.ui.seg(Object.entries(MAPN), o.map, v => this.ask('lobby.settings', { settings: { map: v } }))),
+        h('div.f', h('span', 'Mappa'), h('select.sel', { onchange: e => this.ask('lobby.settings', { settings: { map: e.target.value } }) }, Object.entries(MAPN).map(([k, [n]]) => h('option', { value: k, selected: k === o.map }, n)))),
         seg('Modalità', 'mode', MODES),
         teams ? null : seg('Bot', 'bots', [0, 3, 5, 7, 9].map(x => [x, x])),
         seg('Forza bot', 'diff', Object.entries(DIFF).map(([k, v]) => [k, v.n])),
         seg('Durata', 'time', [3, 5, 8, 12].map(x => [x, x + ' min'])),
         seg('Obiettivo', 'goal', [10, 20, 30, 50].map(x => [x, x])))
-        : h('p.hint', `${MAPN[o.map]} · ${modeName(o.mode)}${teams ? '' : ` · ${o.bots} bot`} · bot ${DIFF[o.diff].n.toLowerCase()} · ${o.time} minuti · a ${o.goal} stesi`),
+        : h('p.hint', `${MAPN[o.map]?.[0] || o.map} · ${modeName(o.mode)}${teams ? '' : ` · ${o.bots} bot`} · bot ${DIFF[o.diff].n.toLowerCase()} · ${o.time} minuti · a ${o.goal} stesi`),
       teams ? h('p.hint', 'I posti vuoti nelle squadre li prendono i bot.') : null,
       L.state === 'match' ? h('p.hint', 'Partita in corso.') : host ? null : h('p.hint', `Aspetta che ${L.host} avvii la partita.`),
       h('div.row', this.ui.btn('', 'Esci dalla stanza', () => this.ask('lobby.leave'), 'back'), host && L.state === 'wait' ? this.ui.btn('red', 'Avvia partita', () => this.start(), 'buy') : null)
@@ -148,7 +148,7 @@ export class Online {
     play('sell');
     if (this.app.mode === 'gioco') return this.say(`${i.from} ti invita: apri Online a fine partita`);
     if (this.here) return;
-    const d = this.ui.dialog(h('h2', `${i.from} ti invita`), h('p', modeName(i.settings.mode) + ' · ' + MAPN[i.settings.map]), h('div.row',
+    const d = this.ui.dialog(h('h2', `${i.from} ti invita`), h('p', modeName(i.settings.mode) + ' · ' + (MAPN[i.settings.map]?.[0] || i.settings.map)), h('div.row',
       this.ui.btn('', 'No', () => { d.remove(); this.refuse(i); }, 'back'),
       this.ui.btn('red', 'Entra', async () => { d.remove(); await this.app.leaveResults(); this.open(); this.join(i); })));
   }

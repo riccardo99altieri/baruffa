@@ -3,6 +3,15 @@
 // Scrivi per ragazzini delle medie: frasi corte, parole di tutti i giorni, niente termini tecnici.
 export const NEWS = [
   {
+    v: 7, date: '26 dicembre', title: '7 mappe nuove', items: [
+      'Ora le mappe sono 9! Premi sul nome della mappa, nella pagina iniziale: vedi la foto di ognuna e scegli.',
+      'Caserma Civetta ha uffici, celle e una torre con l’orologio. A Rocca Brina si scivola sui laghi gelati.',
+      'Serra Zero è piena di funghi giganti: prova a saltarci sopra. A Villa Girasole puoi attraversare la piscina.',
+      'Nella Fabbrica di Panettoni si combatte tra forni e nastri. All’Arena Coriandoli conquista il podio al centro.',
+      'Lido Luna è un molo di notte, con la giostra dei pesci e la sala giochi.'
+    ]
+  },
+  {
     v: 6, date: '26 dicembre', title: 'Arrivano le casse', items: [
       'Al Mercato, nella pagina Casse, trovi la cassa comune, quella rara e quella epica. Ognuna ti dà 3 armi diverse.',
       'Ogni giorno 3 casse comuni sono gratis: ne ricevi una alla fine di ogni partita.',

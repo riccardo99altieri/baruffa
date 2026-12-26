@@ -3,7 +3,7 @@
 // store: { get(k), put(k, v), delete(k) }, anche asincroni.
 const NAME = /^[A-Za-z0-9_]{3,14}$/, ITERATIONS = 100000, SESSION_MS = 90 * 864e5, MAX_MEMBERS = 10, MAX_FRIENDS = 100, MAX_REQUESTS = 50;
 export const MAX_MESSAGE = 65536;
-export const SETTINGS = { map: ['borgo', 'porto'], mode: ['tutti', 1, 2, 3, 4, 5], bots: [0, 3, 5, 7, 9, 11], diff: ['facile', 'normale', 'difficile', 'incubo'], time: [3, 5, 8, 12], goal: [10, 20, 30, 50] };
+export const SETTINGS = { map: ['borgo', 'porto', 'caserma', 'rocca', 'serra', 'villa', 'fabbrica', 'arena', 'lido'], mode: ['tutti', 1, 2, 3, 4, 5], bots: [0, 3, 5, 7, 9, 11], diff: ['facile', 'normale', 'difficile', 'incubo'], time: [3, 5, 8, 12], goal: [10, 20, 30, 50] };
 const DEFAULTS = { map: 'borgo', mode: 'tutti', bots: 3, diff: 'normale', time: 5, goal: 20 };
 
 const enc = new TextEncoder();

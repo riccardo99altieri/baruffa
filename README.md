@@ -5,7 +5,7 @@ Sparatutto in prima persona per telefono, in HTML: tutti contro tutti o a squadr
 **Gioca:** https://riccardo99altieri.github.io/baruffa/
 
 - Modalità: tutti contro tutti, 1v1, 2v2, 3v3, 4v4 e 5v5 (i bot completano le squadre, niente fuoco amico)
-- Due mappe: Borgo di Natale e Porto Vecchio
+- Nove mappe: Borgo di Natale, Porto Vecchio, Caserma Civetta, Rocca Brina, Serra Zero, Villa Girasole, Fabbrica di Panettoni, Arena Coriandoli e Lido Luna
 - 53 armi divise in Comuni, Rare ed Epiche (più di metà di quelle da fuoco spara proiettili normali, le altre bolle, torte, piume, buchi neri…), con accessori, livelli a stelle e livree (ognuna con la sua originale); compri dal mercante, tratti sugli annunci, metti in vendita le tue
 - Casse comuni, rare ed epiche con tre armi diverse ciascuna (probabilità mostrate nel Mercato e scritte in `src/chests.js`); ogni giorno 3 comuni gratis, una per partita finita
 - Omini a blocchi con 119 pezzi, 21 proporzioni del corpo, 6 del volto, 18 fantasie, 7 finiture
