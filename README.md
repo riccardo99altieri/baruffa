@@ -62,6 +62,8 @@ node tools/test-maps.mjs      # controlla che ogni punto delle mappe sia raggiun
 node tools/test-server.mjs    # prova account, amici, stanze e partita sul server
 ```
 
+**Novità per i giocatori:** quando pubblichi un aggiornamento aggiungi una voce in cima a `src/news.js` (con `v` più alto di 1) e rifai `npm run build`. Al primo avvio i giocatori la vedono una volta sola.
+
 Personaggi, armi, oggetti e luci delle mappe sono generati con Blender da `tools/blender/` (`characters.py` con `hair.py`, `weapons.py`, `textures.py`, `bake.py`). L'icona si rifà con `python tools/icons.py`. Per rifare le luci di una mappa: `node tools/dump-maps.mjs <cartella>` e poi `blender -b --python tools/blender/bake.py -- <cartella>/borgo.json 140 2048`.
 
 Usa [three.js](https://threejs.org) (MIT) e i caratteri Bowlby One e Barlow Semi Condensed (SIL Open Font License).

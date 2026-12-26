@@ -1,7 +1,7 @@
 // Menu: casa, personaggio, arsenale, mercato, impostazioni.
 import { h, icon, num, coins } from './dom.js'; import { table } from './hud.js';
 import { WEAPONS, SLOT_NAMES, RARITY, ATTACH, canAttach, statsOf, SKINS, sigSkin, COSMETICS, BODY, FACE, KILLFX, AURAS, EMOTE_LIST, TITLES, SKINTONES, SWATCH, defaultLook, randomLook, DIFF, MODES } from './data.js';
-import { FINISH, PATTERNS, PAINTS } from './look.js'; import * as St from './store.js'; import { S, save } from './store.js'; import { play } from './audio.js'; import * as Install from './install.js';
+import { FINISH, PATTERNS, PAINTS } from './look.js'; import * as St from './store.js'; import { S, save } from './store.js'; import { play } from './audio.js'; import * as Install from './install.js'; import { NEWS, LATEST } from './news.js';
 const $ = s => document.querySelector(s), title = l => TITLES.filter(t => t[0] <= l).pop()[1], clone = o => JSON.parse(JSON.stringify(o)), HEX = /^#[0-9a-f]{6}$/i;
 const MAPN = { borgo: ['Borgo di Natale', 'Neve, mercatini, tetti ghiacciati'], porto: ['Porto Vecchio', 'Container, gru e tramonto'] };
 /** ricostruisce un aspetto valido partendo da dati non fidati (codice condiviso) */
@@ -40,6 +40,15 @@ export class UI {
   howInstall() {
     const steps = Install.ios() ? ['Apri il gioco in Safari.', 'Tocca il pulsante Condividi (il quadrato con la freccia in su).', 'Scegli “Aggiungi alla schermata Home” e conferma.'] : ['Apri il gioco in Chrome.', 'Tocca il menu ⋮ in alto a destra.', 'Scegli “Installa app” o “Aggiungi a schermata Home”.'];
     const d = this.dialog(h('h2', 'Come installare'), h('ol.steps', steps.map(t => h('li', t))), h('div.row', this.btn('red', 'Ho capito', () => d.remove())));
+  }
+  /** al primo avvio dopo un aggiornamento mostra le novità non ancora lette, poi prosegue con then */
+  whatsNew(then) {
+    const list = NEWS.filter(n => n.v > S.news); S.news = LATEST; save(true);
+    if (list.length) this.news(list, then); else then?.();
+  }
+  news(list = NEWS, then) {
+    const d = this.dialog(h('h2', 'Novità nel gioco!'), h('div.body', list.map(n => this.sec(n.title, h('p.hint', n.date), h('ul.steps', n.items.map(t => h('li', t)))))), h('div.row', this.btn('red', 'Ho capito', () => { d.remove(); then?.(); })));
+    d.firstChild.classList.add('news');
   }
   /** proposta al primo avvio */
   offerInstall() {
@@ -118,7 +127,7 @@ export class UI {
     let i; const go = () => { const v = i.value.trim().toLowerCase(); if (!v) return; if (v !== 'agatapietro!') { play('no'); return this.toast('Codice non valido', 'no'); } S.coins += 10000; save(true); i.value = ''; play('sell'); this.money(); this.toast(`+${num(10000)} monete`, 'ok'); };
     return this.sec('Codice segreto', i = h('input.txt', { type: 'text', 'aria-label': 'Codice segreto', autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false', onkeydown: e => { if (e.key === 'Enter') go(); } }), h('div.row', this.btn('', 'Riscatta', go)));
   }
-  settings() { this.show('set', this.bar('Impostazioni'), h('div.body', ...this.setBody(), this.secret(), this.sec('Salvataggio', h('p.hint', 'Monete, armi e look restano solo su questo dispositivo.'), this.btn('', 'Cancella tutto e ricomincia', () => this.ask('Ricominciare da zero?', 'Perderai monete, armi, look e livello. Non si può annullare.', 'Cancella tutto', () => St.reset()))))); }
+  settings() { this.show('set', this.bar('Impostazioni'), h('div.body', ...this.setBody(), this.secret(), this.sec('Novità', h('div.row', this.btn('', 'Leggi le novità', () => this.news()))), this.sec('Salvataggio', h('p.hint', 'Monete, armi e look restano solo su questo dispositivo.'), this.btn('', 'Cancella tutto e ricomincia', () => this.ask('Ricominciare da zero?', 'Perderai monete, armi, look e livello. Non si può annullare.', 'Cancella tutto', () => St.reset()))))); }
   pause() { const online = !!this.app.G?.net; this.show('pausa', h('div.dlg.wide', h('div.dh', h('h2', online ? 'Menu' : 'Pausa'), h('div.row', this.btn('', 'Abbandona', () => this.ask('Abbandonare la partita?', online ? 'Uscirai anche dalla stanza e non riceverai la ricompensa.' : 'Non riceverai la ricompensa.', 'Abbandona', () => this.app.menu()), 'back'), this.btn('red', 'Riprendi', () => { this.app.full(); this.app.pause(false); }))), h('div.body', online ? h('p.hint', 'Online la partita va avanti anche mentre sei qui.') : null, ...this.setBody()))); }
   result(r, G) { this.show('result', h('div.panel.res', h('h1', r.outcome ? `${{ win: 'Vittoria!', lose: 'Sconfitta', draw: 'Pareggio' }[r.outcome]} ${r.score[0]} – ${r.score[1]}` : r.pos === 1 ? 'Hai vinto!' : `${r.pos}° posto`), h('div.gain', h('div', coins(r.coins), h('span', 'monete')), h('div', h('b', '+' + num(r.xp)), h('span', 'esperienza')), r.lvl ? h('div.lv', h('b', 'Livello ' + r.l1.l), h('span', `premio ${num(r.lvl)} monete`)) : null), h('div.body', table(r.rank)), h('div.row', ...(r.online
       ? [this.btn('', 'Esci dalla stanza', () => { this.app.net.send({ t: 'lobby.leave' }); this.app.menu(); }, 'back'), this.btn('red', 'Torna alla stanza', async () => { await this.app.menu(); this.app.online.open(); })]
