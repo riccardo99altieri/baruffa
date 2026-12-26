@@ -22,7 +22,7 @@ F = []  # (verts Nx3, normal, mat)
 def face(vs, n, mat):
     vs = [V(*v) for v in vs]; n = V(*n); c = sum(vs) / len(vs)
     pts = [c + (v - c) * k + n * .012 for v in vs for k in (.97, .5)] + [c + n * .012]
-    if c[1] < -.3 and abs(n[1]) < .5 or n[1] < -.9 and c[1] < .1 or buried(pts): return
+    if c[1] < M['env'].get('sea', 0) - .3 and abs(n[1]) < .5 or n[1] < -.9 and c[1] < .1 or buried(pts): return
     if np.dot(np.cross(vs[1] - vs[0], vs[2] - vs[0]), n) < 0: vs = vs[::-1]
     F.append((np.array(vs), n, mat))
 def boxf(a, b, mat):
@@ -116,7 +116,11 @@ for p in M['props']:
     em = dict(EM)
     if 'sole' in cl: pal['WHITE'] = pal['B']; pal['ROCK'] = pal['B']; em['GLOW'] = (.5, .32, .16)
     C_ = np.array([pal[k] for k in zn]); E_ = np.array([em.get(k, (0, 0, 0)) for k in zn]); a = math.radians(p['r']); c, s = math.cos(a), math.sin(a); R3 = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
-    addmesh((v * p['s']) @ R3.T + V(*p['p']), n @ R3.T, t, C_[z], E_[z])
+    P_ = (v * p['s']) @ R3.T + V(*p['p'])
+    if p['t'] in ('monte', 'collina'):   # le pendici non devono entrare nella mappa: base tonda, col raggio che si ferma prima del bordo
+        c_ = np.array([p['p'][0], p['p'][2]], float); R0 = np.linalg.norm(np.maximum(np.abs(c_) - M['half'], 0)) - 2; o_ = P_[:, [0, 2]] - c_; d = np.linalg.norm(o_, axis=1); q = d > R0
+        P_[np.ix_(q, [0, 2])] = c_ + o_[q] * (R0 / d[q])[:, None]; P_[q, 1] = np.minimum(P_[q, 1], -2)
+    addmesh(P_, n @ R3.T, t, C_[z], E_[z])
 for a, b in M['wires']:   # file di lucine
     a, b = V(*a), V(*b); L = np.linalg.norm(b - a); f = lambda t: a + (b - a) * t - V(0, .10 * L * 4 * t * (1 - t) * .55, 0); g_ = G(); k = int(L / .55); cs = ['GLOW', 'LRED', 'GLOW', 'LGREEN', 'GLOW', 'LBLUE']
     for i in range(k): g_.cyl('DARK', f(i / k), f((i + 1) / k), .012, n=4); g_.sph(cs[i % 6], f((i + .5) / k) - V(0, .06, 0), .055, (1, 1.3, 1), 6)

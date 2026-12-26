@@ -63,7 +63,7 @@ class Builder {
 }
 
 function borgo() {
-  const m = new Builder('borgo', 'Borgo di Natale', 28, { sky: 'notte', fog: [0x24345c, .0105], sun: { dir: [-.45, .62, -.55], c: [.55, .70, 1], w: 1.05 }, amb: [.16, .23, .46], weather: 'neve' });
+  const m = new Builder('borgo', 'Borgo di Natale', 28, { sky: 'notte', fog: [0x24345c, .0105], sun: { dir: [-.45, .62, -.55], c: [.55, .70, 1], w: 1.05 }, amb: [.16, .23, .46], weather: 'neve', apron: { t: 'neve', s: 5, c: 0x4a5c8c, rects: [[-200, -200, 200, -28], [-200, 28, 200, 200], [-200, -28, -28, 28], [28, -28, 200, 28]] } });
   m.box(-28, -1, -28, 28, 0, 28, 'neve').bounds();
   m.box(-11, 0, -11, 11, .05, 11, 'lastricato').box(-2.4, 0, -16, 2.4, .04, -11, 'lastricato').box(-2.2, 0, 11, 2.2, .04, 17, 'lastricato').box(11, 0, -2, 26, .04, 2, 'lastricato').box(-14.5, 0, -2, -11, .04, 2, 'lastricato');
   // mura
@@ -116,7 +116,7 @@ function borgo() {
 }
 
 function porto() {
-  const m = new Builder('porto', 'Porto Vecchio', 30, { sky: 'tramonto', fog: [0xf0b98a, .0062], sun: { dir: [.62, .42, .52], c: [1, .74, .46], w: 5.2 }, amb: [.42, .52, .70], weather: 'gabbiani', sea: -1.1 });
+  const m = new Builder('porto', 'Porto Vecchio', 30, { sky: 'tramonto', fog: [0xf0b98a, .0062], sun: { dir: [.62, .42, .52], c: [1, .74, .46], w: 5.2 }, amb: [.42, .52, .70], weather: 'gabbiani', sea: -1.1, apron: { t: 'cemento', s: 5, c: 0xb9ab97, rects: [[-46, -34, -30.8, 20], [30.8, -34, 46, 20]] } });
   m.box(-30, -1.6, -30, 30, 0, 22, 'cemento').bounds().clip(-30, 0, 21.8, -21.2, 30, 22.1).clip(-18.8, 0, 21.8, 14.8, 30, 22.1).clip(17.2, 0, 21.8, 30, 30, 22.1);
   // pescherecci ormeggiati
   m.prop('peschereccio', -20, -.9 + .75, 26, 90 * 0 + 0, 1, ['#2f6f8f', '#f0e6d2', '#c8452f'], false).clip(-21.7, -1, 22.1, -18.3, .55, 29.6).clip(-20.9, .55, 25.8, -19.1, 2.7, 27.6).clip(-21.9, .55, 22.2, -21.6, 30, 30).clip(-18.4, .55, 22.2, -18.1, 30, 30).ramp(-21, 0, 20.8, -19, .55, 22.1, '+z', 'asse');
@@ -146,6 +146,8 @@ function porto() {
   m.prop('tavolo', 23, .06, 12.6).prop('scaffale', 20, .06, 5, 0).prop('tavolo', 22, 3.2, 6.6).prop('scaffale', 28.2, 3.2, 13.8, 90).prop('cassa', 20.4, 3.2, 14.8, 0, .9).light(24, 2.6, 10, [1, .85, .6], 60).light(24, 5.8, 10, [1, .85, .6], 60);
   // faro
   m.box(18, 0, -28, 30, 1.2, -17, 'pietra').prop('faro', 24.5, 1.2, -23, 0, 1, ['#f0ece2', '#b8402c']).ramp(18.8, 0, -17, 21.4, 1.2, -14.6, '-z', 'pietra', { stairs: 1 }).box(18, 1.2, -28, 18.4, 2.1, -17, 'pietra').box(22, 1.2, -17.4, 30, 2.1, -17, 'pietra').prop('cassa', 28.4, 1.2, -18.6).prop('roccia', 19.6, 1.2, -26.4, 0, .9).box(14, 0, -30, 18, 4.5, -26, 'pietra').ramp(14, 0, -26, 18, 1.2, -23.4, '-z', 'pietra').box(14, 0, -28, 18, 1.2, -26, 'pietra');
+  // muraglione sui lati e dietro il faro: senza, nei passaggi dietro le case si vede oltre il bordo
+  for (const a of [[-30.8, -30.8, -30, 22], [30, -30.8, 30.8, 22], [14, -30.8, 30, -30]]) m.box(a[0], -1.6, a[1], a[2], 3.4, a[3], 'pietra').deco(a[0] - .08, 3.4, a[1] - .08, a[2] + .08, 3.56, a[3] + .08, 'cemento');
   // dettagli
   [[15.6, 0, -18.4], [-13.2, 0, -16.6], [28.2, 0, 1], [28, 0, -11.6], [-12.4, 0, 19]].forEach(([x, y, z], i) => m.prop('palma', x, y, z, i * 70, 1 + (i % 2) * .15)); [[-2, 0, -15.8, 1], [.2, 0, -13, 1], [15.4, 0, 8.6, 1], [14, 0, -2.6, 1.1], [-12.6, 0, 1.6, 1], [22.6, 0, -1.4, 1], [22.6, 1.2, -1.4, .85], [6.4, 0, 18.6, 1], [-1.6, 0, -.6, 1.1]].forEach(([x, y, z, s]) => m.prop('cassa', x, y, z, 0, s)); [[-12.8, -5], [-12.9, -4.2], [15, 1.6], [6.9, 9.6], [-3.2, 18.8], [24.6, -3.4], [25.3, -3.2]].forEach(([x, z], i) => m.prop('bidone', x, 0, z, 0, 1, [[bl, ro, gi][i % 3]])); m.prop('pallet', -12.4, 0, 12).prop('pallet', 19, 0, 19.6).prop('muletto', -6.4, 0, 18.4, 60, 1, ['#e0a020', '#2b2b30']).prop('vaso', 17.6, 0, 6.4).prop('vaso', 17.6, 0, 13.7).prop('ombrellone', 27.4, 0, -6.6, 0, 1.1, ['#d99a2b', '#f3ead8']).prop('panchina', 27.4, 0, -8.4);
   // esterno: colline e barche
