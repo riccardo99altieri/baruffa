@@ -3,6 +3,12 @@
 // Scrivi per ragazzini delle medie: frasi corte, parole di tutti i giorni, niente termini tecnici.
 export const NEWS = [
   {
+    v: 4, date: '26 dicembre', title: 'Mappe sistemate', items: [
+      'Nel Borgo di Natale le montagne non spuntano più dentro la mappa.',
+      'A Porto Vecchio c’è un muro nuovo ai lati e dietro il faro: passando dietro le case non si vede più fuori.'
+    ]
+  },
+  {
     v: 3, date: '26 dicembre', title: 'La bacheca delle novità', items: [
       'Quando il gioco cambia, ora compare questo foglio che ti spiega cosa c’è di nuovo.',
       'Lo vuoi rileggere? Vai in Impostazioni e premi “Leggi le novità”.'
