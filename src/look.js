@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 export const time = { value: 0 };
 export const FINISH = { opaco: ['Opaco', .82, 0, 0], lucido: ['Lucido', .22, 0, 0], metallo: ['Metallo', .30, .95, 0], cromo: ['Cromo', .06, 1, 0], velluto: ['Velluto', 1, 0, 0, 200], neon: ['Neon', .6, 0, .85], iride: ['Iridescente', .2, .35, 0, 100] };
-export const PATTERNS = ['Tinta unita', 'Mimetico', 'Righe', 'Diagonali', 'Scacchi', 'Pois', 'Esagoni', 'Tigre', 'Leopardo', 'Digitale', 'Galassia', 'Fiocchi', 'Sfumato', 'Fiamme', 'Tartan', 'Circuiti', 'Lava', 'Onde', 'Scaglie', 'Cristallo'];
+export const PATTERNS = ['Tinta unita', 'Mimetico', 'Righe', 'Diagonali', 'Scacchi', 'Pois', 'Esagoni', 'Tigre', 'Leopardo', 'Digitale', 'Galassia', 'Fiocchi', 'Sfumato', 'Fiamme', 'Tartan', 'Circuiti', 'Lava', 'Onde', 'Scaglie', 'Cristallo', 'Arcobaleno'];
 export const PAINTS = ['Nessuno', 'Guerriero', 'Mezza faccia', 'Banda', 'Stelle', 'Lacrime', 'Clown', 'Tricolore', 'Graffi', 'Lentiggini'];
 const GLSL = `
 varying vec3 vBind; varying vec4 vAux; varying vec3 vCol2; uniform float uTime, uPS, uFlash, uIce, uGone; uniform vec3 uTint, uFlashC;
@@ -31,6 +31,7 @@ vec4 pat(float id, vec3 p, vec3 c, vec3 d, inout float em){
   else if(id<16.5){ float a=n3(q*7.+vec3(0.,uTime*.06,0.))+.5*n3(q*15.); m=smoothstep(.10,.0,abs(a-.75)); em=max(em,m*1.6); }
   else if(id<17.5) m=aa(abs(fract(q.y*8.+sin(u.x*26.)*.18)-.5)-.24);
   else if(id<18.5){ vec2 v=vec2(q.z+q.x*.7,q.y*1.15)*17.; float r=floor(v.y),t=v.y-r,o=mod(r,2.)*.5; float x=abs(fract(v.x+o)-.5)*2.,l=length(vec2(x,t)); m=l<1.?smoothstep(.45,1.,l):.30+.5*(1.-x); return vec4(mix(c*1.1,d,m),1.); }
+  else if(id>19.5){ vec3 k=.5+.5*cos(6.28318*(q.z*1.05+q.y*.95+.02-uTime*.05+vec3(0.,.33,.67))); return vec4(mix(k,k*k*(3.-2.*k),.7)*(.35+.65*max(c.r,max(c.g,c.b))),1.); }
   else { vec3 v=q*vec3(9.,9.,6.),i=floor(v),k=i; float a=9.,b=9.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){ vec3 g=i+vec3(x,y,z); float l=length(g+vec3(h31(g),h31(g+31.),h31(g+57.))-v); if(l<a){ b=a; a=l; k=g; } else b=min(b,l); } float r=h31(k+9.); return vec4(mix(c,d,r*.85)*(.62+.75*h31(k+4.))+smoothstep(.07,.0,b-a)*.22,1.); }
   return vec4(d,m);
 }
@@ -66,7 +67,7 @@ export function lookMaterial(opt = {}) {
 }
 const tmp = new THREE.Color();
 export const lin = h => { tmp.set(h); return [tmp.r, tmp.g, tmp.b]; };
-const FIX = { DARK: ['#16181c', .55, .1, 0], METAL: ['#9aa3ad', .32, .9, 0], EYE: ['#f4f1ea', .18, 0, .03], PUPIL: ['#08080a', .1, 0, 0], WHITE: ['#f6f4ee', .8, 0, 0], GOLD: ['#e0a63a', .28, .9, 0] };
+const FIX = { DARK: ['#16181c', .55, .1, 0], METAL: ['#9aa3ad', .32, .9, 0], EYE: ['#f4f1ea', .18, 0, .03], PUPIL: ['#08080a', .1, 0, 0], WHITE: ['#f6f4ee', .8, 0, 0], GOLD: ['#e0a63a', .28, .9, 0], R0: ['#f02a2a', .3, 0, .06], R1: ['#ff8a1a', .3, 0, .06], R2: ['#ffe01f', .3, 0, .06], R3: ['#2fc93a', .3, 0, .06], R4: ['#1fb4f0', .3, 0, .06], R5: ['#2f4ce0', .3, 0, .06], R6: ['#8a2ad8', .3, 0, .06] };
 /** stile per zona. st = {a,b,c,g,p,pat,fin} ; ch = colori del corpo (opzionale) */
 export function zoneStyle(zone, st, ch) {
   const f = FINISH[st.fin] || FINISH.opaco, w = (f[4] || 0) + (st.pat || 0);

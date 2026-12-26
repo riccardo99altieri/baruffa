@@ -18,8 +18,8 @@ export class Bot {
     const f = this.f, i = this.i, g = this.g; this.pick(); const t = this.t, w = f.items; if (t) {
       const d = Math.hypot(t.x - f.x, t.z - f.z), A = w[0], B = w[1]; let want = f.cur; const ok = k => w[k].ammo > 0 || w[k].s.slot === 2; const pr = A.s.fall[1] < 24 ? (d < 13 ? 0 : 1) : A.s.scoped || A.s.id === 'lince' ? (d > 9 ? 0 : 1) : 0; want = ok(pr) ? pr : ok(1 - pr) ? 1 - pr : f.cur; if (d < 2.9 && (!ok(f.cur) || R() < .22 * this.agg)) want = 2; else if (f.cur === 2 && d < 3.4 && R() < .8) want = 2; if (want !== f.cur && this.sw <= 0) { i.slot = want; this.sw = .9; }
       if (this.stT <= 0) { this.st = R() < .5 ? -1 : 1; if (R() < .18) this.st = 0; this.stT = .35 + R() * .8; if (R() < .16 * this.D.burst + .04 && f.ground) i.jump = true; if (R() < .16 * this.D.burst && d < 16) i.slide = true; }
-      if (f.utilCd <= 0 && !f.throwT) { const u = w[3].s; if (u.self ? f.hp < 75 : d > 6 && d < 20 && R() < .05 + .05 * this.D.burst) i.util = true; }
-    } else if (f.items[3].s.self && f.hp < 90 && f.utilCd <= 0) i.util = true;
+      if (f.utilCd <= 0 && !f.throwT) { const u = w[3].s; if (u.self ? (u.self.heal ? f.hp < 75 : R() < .05) : d > 6 && d < 20 && R() < .05 + .05 * this.D.burst) i.util = true; }
+    } else if (f.items[3].s.self?.heal && f.hp < 90 && f.utilCd <= 0) i.util = true;
     else { const it = w[f.cur]; if (it.s.slot < 2 && it.ammo < it.s.mag * .5 && !f.reloadT) i.reload = true; else if (f.cur === 1 && w[0].ammo > 0 && this.sw <= 0) { i.slot = 0; this.sw = 1; } }
     if (!t && (!this.path || g.time - this.goalT > 14)) this.goal(); if (t && (!this.path || g.time - this.goalT > 1.6)) { const d = Math.hypot(t.x - f.x, t.z - f.z), s = w[f.cur].s, near = s.slot === 2 ? 0 : s.fall[1] < 24 ? 5 : s.scoped ? 26 : 13; if (d > near * 1.25 || this.visible(t) < 2 || Math.abs(t.y - f.y) > 2) this.goto(t.x, t.y, t.z); else this.path = null; }
   }

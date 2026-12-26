@@ -1,4 +1,4 @@
-"""Armi e accessori -> assets/weapons.bin/json. Origine = mano destra sull'impugnatura, canna verso +Z.
+"""Prima fornitura di armi, accessori e attrezzi per modellarle; esporta weapons2.py. Origine = mano destra sull'impugnatura, canna verso +Z.
 Pezzi di un'arma: nome (fisso), nome_mag (caricatore), nome_mov (otturatore), nome_fx / nome_fx2 (parti sospese: origine nel perno, meta fx=[x,y,z], ax, sp, bob)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -275,4 +275,4 @@ g = new('acc_cannalunga', len=.13); g.tube('METAL', (0, 0, -.01), (0, 0, .13), .
 g = new('acc_impugnatura'); g.prof('B', [(-.016, 0), (.016, 0), (.013, -.075), (-.013, -.075)], .028, .007, seg=2)
 g = new('acc_laser'); g.box('DARK', (0, -.014, 0), (.030, .026, .060), .004); g.cyl('GLOW', (0, -.014, .030), (0, -.014, .0325), .006)
 g = new('acc_caricatore'); g.box('C', (0, 0, 0), (.036, .040, .056), .005); g.box('DARK', (0, -.021, 0), (.039, .008, .060), .003)
-if __name__ == '__main__': export('weapons', W, Z, 30000, dist=.05, outline={'GLOW'})
+# il file si esporta da weapons2.py, che aggiunge le altre armi

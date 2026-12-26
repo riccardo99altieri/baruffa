@@ -3,6 +3,23 @@
 // Scrivi per ragazzini delle medie: frasi corte, parole di tutti i giorni, niente termini tecnici.
 export const NEWS = [
   {
+    v: 6, date: '26 dicembre', title: 'Arrivano le casse', items: [
+      'Al Mercato, nella pagina Casse, trovi la cassa comune, quella rara e quella epica. Ognuna ti dà 3 armi diverse.',
+      'Ogni giorno 3 casse comuni sono gratis: ne ricevi una alla fine di ogni partita.',
+      'Le casse rare ed epiche costano di più, ma è più facile trovarci armi rare. Nella cassa epica un’arma epica c’è sempre!',
+      'Le casse si comprano solo con le monete del gioco. Prima di aprirle puoi leggere le probabilità.'
+    ]
+  },
+  {
+    v: 5, date: '26 dicembre', title: '29 armi nuove', items: [
+      'Al Mercato trovi 29 armi nuove: ora in tutto sono 53.',
+      'Ogni arma è Comune, Rara o Epica. Più è rara, più è speciale (e più costa).',
+      'Prova la pistola arcobaleno, il martello coniglio che fa volare i nemici, la katana dei ciliegi e l’ombrello vampiro.',
+      'Alcune sparano cose strane: bolle, torte in faccia, piume che inseguono i nemici e perfino un buco nero!',
+      'Le armi che avevi già sono tutte al loro posto. Il loro vecchio livello adesso si vede con le stelline ★.'
+    ]
+  },
+  {
     v: 4, date: '26 dicembre', title: 'Mappe sistemate', items: [
       'Nel Borgo di Natale le montagne non spuntano più dentro la mappa.',
       'A Porto Vecchio c’è un muro nuovo ai lati e dietro il faro: passando dietro le case non si vede più fuori.'

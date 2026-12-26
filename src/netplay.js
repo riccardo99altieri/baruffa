@@ -6,7 +6,7 @@ import { WEAPONS, ATTACH, canAttach, BOT_NAMES, randomLook, toMesh, defaultLook 
 import { FINISH, PATTERNS } from './look.js';
 import { mk } from './store.js';
 import { cleanLook } from './ui.js';
-import { botItems } from './game.js';
+import { botItems, trace } from './game.js';
 import { geo } from './weapon3d.js';
 import { play } from './audio.js';
 
@@ -176,7 +176,7 @@ export class Netplay {
       if (t && by) by.dmgDone += num(c, 0, 150);
     } else if (type === 'fx') {
       const by = this.of(a, from), t = this.byId.get(b);
-      if (by && t && !t.remote && t.alive && c) G.apply(t, by, { vx: num(c.vx, -30, 30), vz: num(c.vz, -30, 30), vy: c.vy === undefined ? undefined : num(c.vy, -30, 30), keep: num(c.keep, 0, 1), freeze: num(c.freeze, 0, 9), slow: num(c.slow, 0, 9), burn: num(c.burn, 0, 9), w: Object.hasOwn(WEAPONS, c.w) ? c.w : undefined });
+      if (by && t && !t.remote && t.alive && c) G.apply(t, by, { vx: num(c.vx, -30, 30), vz: num(c.vz, -30, 30), vy: c.vy === undefined ? undefined : num(c.vy, -30, 30), keep: num(c.keep, 0, 1), freeze: num(c.freeze, 0, 9), slow: num(c.slow, 0, 9), burn: num(c.burn, 0, 9), ...(typeof c.tx === 'number' ? { tx: num(c.tx, -99, 99), ty: num(c.ty, -20, 99), tz: num(c.tz, -99, 99) } : null), w: Object.hasOwn(WEAPONS, c.w) ? c.w : undefined });
     } else if (type === 'shot') {
       const f = this.of(a, from);
       if (f && f.alive && Array.isArray(c)) this.showShot(f, f.items[Math.floor(num(b, 0, 2))], c.slice(0, 12));
@@ -193,7 +193,7 @@ export class Netplay {
   }
   /** sparo di un altro: solo quello che si vede e si sente, il danno l'ha già calcolato lui */
   showShot(f, w, points) {
-    const G = this.game, s = w.s, glow = w.it.skin.g || '#6fe3ff';
+    const G = this.game, s = w.s;
     if (s.proj || s.slot === 2) return;
     f.kick = 1; f.protect = 0;
     const mz = f.rightOff(.16, -.13, .75, new THREE.Vector3()), e = { x: f.x, y: f.y + f.eye, z: f.z };
@@ -202,7 +202,7 @@ export class Netplay {
     for (const q of points) {
       if (!Array.isArray(q)) continue;
       const p = { x: num(q[0], -200, 200), y: num(q[1], -50, 200), z: num(q[2], -200, 200) };
-      G.fx.tracer(mz.x, mz.y, mz.z, p.x, p.y, p.z, s.beam || s.chain ? glow : '#ffd9a0', s.beam ? .032 : s.scoped ? .025 : .012, s.beam ? .06 : s.scoped ? .22 : .06);
+      G.fx.tracer(mz.x, mz.y, mz.z, p.x, p.y, p.z, ...trace(w));
       if (q[3] === 1) G.fx.burst(p, 3, '#ff8f7a', 2.4, { size: .06, life: .3, grav: 6 });
       else if (q[3] === 2) {
         const dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z, l = Math.hypot(dx, dy, dz) || 1;
@@ -218,7 +218,7 @@ export class Netplay {
     const [x, y, z, vx, vy, vz] = v.map(n => num(n, -200, 200));
     const P = { x, y, z, vx, vy, vz, by: f, s, q, id: s.id, ghost: true };
     if (slot === 3) { Object.assign(P, { g: 17, life: q.fuse || 5, fuse: !!q.fuse, bounce: q.bounce, spin: 9 }); P.o = new THREE.Mesh(geo([{ name: it.it.w, st: it.it.skin }]), f.wm[3].mat); P.o.scale.setScalar(1.5); play('swish', f, .5); }
-    else { Object.assign(P, { g: q.grav, life: 4 }); if (q.model) P.o = new THREE.Mesh(geo([{ name: q.model, st: it.it.skin, p: q.off || [0, 0, 0] }]), f.wm[slot].mat); f.kick = 1; play(s.snd, f, .75); }
+    else { Object.assign(P, { g: q.grav, life: q.life || 4, ric: q.ric }); if (q.model) P.o = new THREE.Mesh(geo([{ name: q.model, st: it.it.skin, p: q.off || [0, 0, 0] }]), f.wm[slot].mat); f.kick = 1; play(s.snd, f, .75); }
     if (P.o) G.root.add(P.o);
     G.proj.push(P);
   }

@@ -6,7 +6,8 @@ Sparatutto in prima persona per telefono, in HTML: tutti contro tutti o a squadr
 
 - Modalità: tutti contro tutti, 1v1, 2v2, 3v3, 4v4 e 5v5 (i bot completano le squadre, niente fuoco amico)
 - Due mappe: Borgo di Natale e Porto Vecchio
-- 24 armi con accessori, rarità e livree (ognuna con la sua originale); compri dal mercante, tratti sugli annunci, metti in vendita le tue
+- 53 armi divise in Comuni, Rare ed Epiche (più di metà di quelle da fuoco spara proiettili normali, le altre bolle, torte, piume, buchi neri…), con accessori, livelli a stelle e livree (ognuna con la sua originale); compri dal mercante, tratti sugli annunci, metti in vendita le tue
+- Casse comuni, rare ed epiche con tre armi diverse ciascuna (probabilità mostrate nel Mercato e scritte in `src/chests.js`); ogni giorno 3 comuni gratis, una per partita finita
 - Omini a blocchi con 119 pezzi, 21 proporzioni del corpo, 6 del volto, 18 fantasie, 7 finiture
 - Comandi touch oppure tastiera e mouse
 - Installabile sul telefono dal pulsante “Installa”
@@ -64,6 +65,6 @@ node tools/test-server.mjs    # prova account, amici, stanze e partita sul serve
 
 **Novità per i giocatori:** quando pubblichi un aggiornamento aggiungi una voce in cima a `src/news.js` (con `v` più alto di 1) e rifai `npm run build`. Al primo avvio i giocatori la vedono una volta sola.
 
-Personaggi, armi, oggetti e luci delle mappe sono generati con Blender da `tools/blender/` (`characters.py` con `hair.py`, `weapons.py`, `textures.py`, `bake.py`). L'icona si rifà con `python tools/icons.py`. Per rifare le luci di una mappa: `node tools/dump-maps.mjs <cartella>` e poi `blender -b --python tools/blender/bake.py -- <cartella>/borgo.json 140 2048`.
+Personaggi, armi, oggetti e luci delle mappe sono generati con Blender da `tools/blender/` (`characters.py` con `hair.py`, `weapons.py` con `weapons2.py`, `textures.py`, `bake.py`). Le armi si rifanno con `blender -b --python tools/blender/weapons2.py` (contiene i modelli nuovi e scrive il file con tutti). L'icona si rifà con `python tools/icons.py`. Per rifare le luci di una mappa: `node tools/dump-maps.mjs <cartella>` e poi `blender -b --python tools/blender/bake.py -- <cartella>/borgo.json 140 2048`.
 
 Usa [three.js](https://threejs.org) (MIT) e i caratteri Bowlby One e Barlow Semi Condensed (SIL Open Font License).
